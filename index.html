@@ -4303,5 +4303,239 @@
       }
     })();
   </script>
+ <!-- ========================================================= -->
+  <!-- МОДУЛЬ 7: НАТИВНЫЙ ЭКСПОРТ / ИМПОРТ И ФАЙЛЫ ДЛЯ APK       -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const ji = document.getElementById('json-import-input');
+      if (ji) ji.removeAttribute('accept');
+
+      function getCapPlugins() {
+        const cap = window.Capacitor;
+        const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+        const fs = cap?.Plugins?.Filesystem || null;
+        const sh = cap?.Plugins?.Share || null;
+        return { isNative, fs, sh };
+      }
+
+      App.buildBackupJSON = function () {
+        return JSON.stringify({
+          app: 'PocketAssistantPWA',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: this.state
+        }, null, 2);
+      };
+
+      App.restoreFromJSONText = function (rawText) {
+        const text = (rawText || '').trim();
+        if (!text) {
+          this.toast(this.L('Вставьте текст или выберите файл JSON', 'Paste JSON text or pick a file'), 'warning');
+          return;
+        }
+        const blob = new Blob([text], { type: 'application/json' });
+        this.handleImportFile({ target: { files: [blob] } });
+        this.closeModal();
+      };
+
+      // Универсальное сохранение/отправка файла (нативно в APK + обычно в браузере)
+      App.saveOrShareFile = async function (filename, content, mimeType = 'text/plain') {
+        const { isNative, fs, sh } = getCapPlugins();
+        if (isNative && fs && sh) {
+          try {
+            await fs.writeFile({
+              path: filename,
+              data: content,
+              directory: 'CACHE',
+              encoding: 'utf8'
+            });
+            const uriRes = await fs.getUri({
+              directory: 'CACHE',
+              path: filename
+            });
+            await sh.share({
+              title: filename,
+              url: uriRes.uri,
+              dialogTitle: filename
+            });
+            return true;
+          } catch (err) {
+            const msg = String(err?.message || err || '').toLowerCase();
+            if (msg.includes('cancel')) return false;
+            this.toast(this.L('Не удалось открыть меню отправки файла', 'Could not open share dialog'), 'warning');
+            return false;
+          }
+        }
+
+        const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        return true;
+      };
+
+      // ===== Улучшенный Экспорт JSON =====
+      App.exportJSON = async function () {
+        const jsonStr = this.buildBackupJSON();
+        const filename = `pocket-assistant-backup-${this.todayStr()}.json`;
+
+        const { isNative, fs } = getCapPlugins();
+        if (isNative && fs) {
+          try {
+            await fs.writeFile({
+              path: 'last-backup.json',
+              data: jsonStr,
+              directory: 'DATA',
+              encoding: 'utf8'
+            });
+          } catch (e) {}
+        }
+
+        this.openModal(`
+          <div class="row-between" style="margin-bottom:10px;">
+            <h3 style="margin:0;">${this.L('Экспорт резервной копии', 'Export Backup')}</h3>
+            <button class="btn-ghost" onclick="App.closeModal()">${this.L('Закрыть', 'Close')}</button>
+          </div>
+          <p class="xs muted" style="margin:0 0 14px;">
+            ${this.L(
+              'Сохраните файл в Загрузки / Telegram / Google Диск или скопируйте бэкап текстом.',
+              'Save the file to Downloads / Telegram / Drive or copy backup as text.'
+            )}
+          </p>
+          <button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="App.saveBackupFileAction('${filename}')">
+            <i data-lucide="share-2" width="16"></i> ${this.L('Сохранить / Отправить файл (.json)', 'Save / Share File (.json)')}
+          </button>
+          <button class="btn btn-secondary btn-block" onclick="App.copyText(App.buildBackupJSON(), '${this.L('Резервная копия', 'Backup JSON')}')">
+            <i data-lucide="copy" width="16"></i> ${this.L('Скопировать JSON текстом', 'Copy JSON as Text')}
+          </button>
+        `);
+      };
+
+      App.saveBackupFileAction = async function (filename) {
+        const ok = await this.saveOrShareFile(filename, this.buildBackupJSON(), 'application/json');
+        if (ok) {
+          this.toast(this.L('Резервная копия готова', 'Backup ready'), 'success');
+        }
+      };
+
+      // ===== Улучшенный Импорт JSON (Файл + Текст + Автоснимок) =====
+      App.triggerImportJSON = async function () {
+        const { isNative, fs } = getCapPlugins();
+        let hasLocalSnapshot = false;
+        if (isNative && fs) {
+          try {
+            await fs.stat({ path: 'last-backup.json', directory: 'DATA' });
+            hasLocalSnapshot = true;
+          } catch (e) {}
+        }
+
+        this.openModal(`
+          <div class="row-between" style="margin-bottom:10px;">
+            <h3 style="margin:0;">${this.L('Импорт резервной копии', 'Import Backup')}</h3>
+            <button class="btn-ghost" onclick="App.closeModal()">${this.L('Закрыть', 'Close')}</button>
+          </div>
+
+          <button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="App.pickImportFile()">
+            <i data-lucide="folder-open" width="16"></i> ${this.L('Выбрать файл .json с телефона', 'Pick .json File from Device')}
+          </button>
+
+          ${hasLocalSnapshot ? `
+            <button class="btn btn-secondary btn-block" style="margin-bottom:12px;" onclick="App.restoreLocalSnapshot()">
+              <i data-lucide="history" width="16"></i> ${this.L('Восстановить последний снимок', 'Restore Last Local Snapshot')}
+            </button>
+          ` : ''}
+
+          <div class="section-label" style="margin-top:8px;">${this.L('Или вставьте JSON-текст', 'Or paste JSON text')}</div>
+          <div class="form-group">
+            <textarea id="json-paste-area" class="textarea" style="min-height:110px;font-family:monospace;font-size:12px;"
+              placeholder="${this.L('Вставьте сюда скопированный текст резервной копии...', 'Paste copied backup JSON text here...')}"></textarea>
+          </div>
+          <button class="btn btn-success btn-block" onclick="App.restoreFromJSONText(document.getElementById('json-paste-area').value)">
+            <i data-lucide="check" width="16"></i> ${this.L('Восстановить из текста', 'Restore from Text')}
+          </button>
+        `);
+      };
+
+      App.pickImportFile = function () {
+        const input = document.getElementById('json-import-input');
+        if (!input) return;
+        input.removeAttribute('accept');
+        input.value = '';
+        input.onchange = (ev) => {
+          this.closeModal();
+          this.handleImportFile(ev);
+        };
+        input.click();
+      };
+
+      App.restoreLocalSnapshot = async function () {
+        const { fs } = getCapPlugins();
+        if (!fs) return;
+        try {
+          const res = await fs.readFile({
+            path: 'last-backup.json',
+            directory: 'DATA',
+            encoding: 'utf8'
+          });
+          this.restoreFromJSONText(res.data);
+        } catch (e) {
+          this.toast(this.L('Не удалось прочитать локальный снимок', 'Could not read local snapshot'), 'danger');
+        }
+      };
+
+      // ===== Календарь .ics и Отчёт авто .txt через нативное меню в APK =====
+      App.downloadCalendarICS = async function ({ title, description = '', dateStr }) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          App.toast(App.L('Не указана дата для календаря', 'No valid date for calendar'), 'warning');
+          return;
+        }
+        const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+        const ymd = dateStr.replace(/-/g, '');
+        const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+        const uidVal = `${Date.now()}-${Math.random().toString(36).slice(2)}@pocketassistant`;
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//PocketAssistant//PWA//RU',
+          'CALSCALE:GREGORIAN',
+          'BEGIN:VEVENT',
+          `UID:${uidVal}`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART:${ymd}T090000`,
+          `DTEND:${ymd}T093000`,
+          `SUMMARY:${esc(title)}`,
+          `DESCRIPTION:${esc(description)}`,
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${esc(title)}`,
+          'TRIGGER:-PT0M',
+          'END:VALARM',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+
+        const ok = await App.saveOrShareFile(`reminder-${ymd}.ics`, ics, 'text/calendar');
+        if (ok) {
+          App.toast(App.L('Откройте файл в Календаре для сохранения', 'Open file with Calendar app to save'), 'success');
+        }
+      };
+
+      if (window.AutoModule) {
+        AutoModule.downloadReportTxt = async function () {
+          const text = document.getElementById('buyer-report-area')?.value || '';
+          const ok = await App.saveOrShareFile(`auto-service-report-${App.todayStr()}.txt`, text, 'text/plain');
+          if (ok) {
+            App.toast(App.L('Отчёт готов к сохранению', 'Report ready to save'), 'success');
+          }
+        };
+      }
+    })();
+  </script> 
 </body>
 </html>
