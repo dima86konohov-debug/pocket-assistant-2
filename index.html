@@ -3992,5 +3992,316 @@
       App.registerModule('dashboard', () => DashboardModule.render(), () => App.openQuickAdd());
     })();
   </script>
+  <!-- ========================================================= -->
+  <!-- МОДУЛЬ 6: ЗВУК УВЕДОМЛЕНИЙ (3 СИГНАЛА) + КАЛЕНДАРЬ (.ICS)  -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      if (App.state.settings.alertSoundEnabled === undefined) {
+        App.state.settings.alertSoundEnabled = true;
+      }
+
+      App._urgentBeepPlayed = false;
+      App._urgentTouchHooked = false;
+      App._alertAudioCtx = null;
+
+      function getAlertAudioCtx() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!App._alertAudioCtx) App._alertAudioCtx = new Ctx();
+        return App._alertAudioCtx;
+      }
+
+      // 3 мягких звуковых сигнала (G5 - A5 - B5)
+      App.playUrgentBeep3 = function (fromGesture = false) {
+        const ctx = getAlertAudioCtx();
+        if (!ctx) return false;
+
+        const playNotes = () => {
+          const now = ctx.currentTime;
+          const freqs = [783.99, 880.0, 987.77];
+          freqs.forEach((freq, i) => {
+            const start = now + i * 0.26;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.11, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.22);
+          });
+        };
+
+        if (ctx.state === 'running') {
+          playNotes();
+          return true;
+        }
+        if (fromGesture) {
+          ctx.resume().then(() => {
+            if (ctx.state === 'running') playNotes();
+          }).catch(() => {});
+          return true;
+        }
+        return false;
+      };
+
+      App.tryPlayUrgentAlert = function (fromGesture = false) {
+        if (App.state.settings.alertSoundEnabled === false) return;
+        if (App._urgentBeepPlayed) return;
+        const pinOpen = document.getElementById('pin-screen')?.classList.contains('open');
+        if (pinOpen) return;
+
+        const alerts = window.DashboardModule ? DashboardModule.collectAlerts() : [];
+        if (!alerts || alerts.length === 0) return;
+
+        if (App.playUrgentBeep3(fromGesture)) {
+          App._urgentBeepPlayed = true;
+          return;
+        }
+
+        if (!App._urgentTouchHooked) {
+          App._urgentTouchHooked = true;
+          const unlockAndPlay = () => {
+            if (!App._urgentBeepPlayed && App.state.settings.alertSoundEnabled !== false) {
+              const stillPin = document.getElementById('pin-screen')?.classList.contains('open');
+              const curAlerts = window.DashboardModule ? DashboardModule.collectAlerts() : [];
+              if (!stillPin && curAlerts.length > 0) {
+                App.playUrgentBeep3(true);
+                App._urgentBeepPlayed = true;
+              }
+            }
+          };
+          document.addEventListener('pointerdown', unlockAndPlay, { once: true });
+          document.addEventListener('touchstart', unlockAndPlay, { once: true });
+        }
+      };
+
+      App.toggleAlertSound = function (enabled) {
+        App.state.settings.alertSoundEnabled = Boolean(enabled);
+        App.save();
+        if (enabled) App.playUrgentBeep3(true);
+      };
+
+      // ===== Экспорт событий в системный Календарь (.ics) =====
+      function escICS(str) {
+        return String(str || '')
+          .replace(/\\/g, '\\\\')
+          .replace(/\r?\n/g, '\\n')
+          .replace(/,/g, '\\,')
+          .replace(/;/g, '\\;');
+      }
+
+      App.downloadCalendarICS = function ({ title, description = '', dateStr }) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          App.toast(App.L('Не указана дата для календаря', 'No valid date for calendar'), 'warning');
+          return;
+        }
+        const ymd = dateStr.replace(/-/g, '');
+        const now = new Date();
+        const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+        const uidVal = `${Date.now()}-${Math.random().toString(36).slice(2)}@pocketassistant`;
+
+        const lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//PocketAssistant//PWA//RU',
+          'CALSCALE:GREGORIAN',
+          'BEGIN:VEVENT',
+          `UID:${uidVal}`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART:${ymd}T090000`,
+          `DTEND:${ymd}T093000`,
+          `SUMMARY:${escICS(title)}`,
+          `DESCRIPTION:${escICS(description)}`,
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${escICS(title)}`,
+          'TRIGGER:-PT0M',
+          'END:VALARM',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ];
+
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reminder-${ymd}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        App.toast(App.L('Файл календаря скачан — откройте его для добавления', 'Calendar event downloaded — open to save'), 'success');
+      };
+
+      App.addSubToCalendar = function (subId) {
+        const sub = (App.state.finance.subscriptions || []).find((s) => s.id === subId);
+        if (!sub) return;
+        App.downloadCalendarICS({
+          title: App.L(`Оплата подписки: ${sub.name}`, `Subscription due: ${sub.name}`),
+          description: App.L(
+            `Сумма: ${App.fmtMoney(sub.amount, sub.currency)}. Карманный Ассистент.`,
+            `Amount: ${App.fmtMoney(sub.amount, sub.currency)}. Pocket Assistant.`
+          ),
+          dateStr: sub.nextDate
+        });
+      };
+
+      App.addExpiryToCalendar = function (itemId) {
+        const item = (App.state.home.expiryItems || []).find((i) => i.id === itemId);
+        if (!item) return;
+        App.downloadCalendarICS({
+          title: App.L(`Истекает срок годности: ${item.name}`, `Expires today: ${item.name}`),
+          description: App.L('Проверьте холодильник или аптечку. Карманный Ассистент.', 'Check your fridge or first-aid kit. Pocket Assistant.'),
+          dateStr: item.expiryDate
+        });
+      };
+
+      App.addAutoLogToCalendar = function (logId) {
+        const log = (App.state.auto.logs || []).find((l) => l.id === logId);
+        if (!log || !window.AutoModule) return;
+        const car = AutoModule.getActiveCar();
+        const st = AutoModule.calcLogStatus(log, car ? car.mileage : 0);
+        if (!st.nextDate) return;
+        App.downloadCalendarICS({
+          title: App.L(`Авто ТО: ${log.title} (${car ? car.name : ''})`, `Auto Service: ${log.title} (${car ? car.name : ''})`),
+          description: App.L('Плановая замена по сроку. Карманный Ассистент.', 'Scheduled vehicle maintenance. Pocket Assistant.'),
+          dateStr: st.nextDate
+        });
+      };
+
+      // ===== Расширение настроек =====
+      const origRenderSettings = App.renderSettings;
+      App.renderSettings = function () {
+        origRenderSettings.call(this);
+        const root = document.getElementById('settings-root');
+        const firstCard = root ? root.querySelector('.card') : null;
+        if (!firstCard) return;
+
+        const enabled = App.state.settings.alertSoundEnabled !== false;
+        const row = document.createElement('div');
+        row.className = 'row-between';
+        row.style.cssText = 'padding-top:12px;margin-top:14px;border-top:1px solid var(--border);gap:10px;';
+        row.innerHTML = `
+          <div style="flex:1;min-width:0;">
+            <div class="bold">${App.L('Звук уведомлений (3 сигнала)', 'Urgent Alert Sound (3 beeps)')}</div>
+            <div class="xs muted">${App.L('Мягкий сигнал при срочных делах', 'Soft chime for urgent alerts')}</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="App.playUrgentBeep3(true)" title="${App.L('Проверить', 'Test')}">
+            <i data-lucide="volume-2" width="14"></i>
+          </button>
+          <label class="switch">
+            <input type="checkbox" ${enabled ? 'checked' : ''} onchange="App.toggleAlertSound(this.checked)" />
+            <span class="switch-slider"></span>
+          </label>
+        `;
+        firstCard.appendChild(row);
+        App.refreshIcons();
+      };
+
+      // ===== Хук на разблокировку ПИН-кода и Дашборд =====
+      const origPinPress = App.pinPress;
+      App.pinPress = function (digit) {
+        const wasLocked = document.getElementById('pin-screen')?.classList.contains('open');
+        origPinPress.call(this, digit);
+        if (wasLocked) {
+          setTimeout(() => {
+            const stillLocked = document.getElementById('pin-screen')?.classList.contains('open');
+            if (!stillLocked) App.tryPlayUrgentAlert(true);
+          }, 180);
+        }
+      };
+
+      if (window.DashboardModule) {
+        const origDashRender = DashboardModule.render;
+        DashboardModule.render = function () {
+          origDashRender.call(this);
+          App.tryPlayUrgentAlert(false);
+        };
+      }
+
+      // ===== Добавление кнопок Календаря в карточки модулей =====
+      if (window.FinanceModule) {
+        const origFinRender = FinanceModule.render;
+        FinanceModule.render = function () {
+          origFinRender.call(this);
+          const root = document.getElementById('finance-root');
+          if (!root || this.subTab !== 'subs') return;
+          root.querySelectorAll('button[onclick^="FinanceModule.openSubModal(\'"]').forEach((btn) => {
+            const m = btn.getAttribute('onclick').match(/'([^']+)'/);
+            if (!m) return;
+            const calBtn = document.createElement('button');
+            calBtn.className = 'btn btn-secondary btn-sm';
+            calBtn.title = App.L('Добавить в календарь', 'Add to Calendar');
+            calBtn.setAttribute('onclick', `App.addSubToCalendar('${m[1]}')`);
+            calBtn.innerHTML = '<i data-lucide="calendar-plus" width="14"></i>';
+            btn.parentElement.insertBefore(calBtn, btn);
+          });
+          App.refreshIcons();
+        };
+      }
+
+      if (window.HomeModule) {
+        const origHomeRender = HomeModule.render;
+        HomeModule.render = function () {
+          origHomeRender.call(this);
+          const root = document.getElementById('home-root');
+          if (!root || this.subTab !== 'expiry') return;
+          root.querySelectorAll('button[onclick^="HomeModule.openExpiryModal(\'"]').forEach((btn) => {
+            const m = btn.getAttribute('onclick').match(/'([^']+)'/);
+            if (!m) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'row-gap';
+            const parent = btn.parentElement;
+            parent.insertBefore(wrap, btn);
+            wrap.appendChild(btn);
+
+            const calBtn = document.createElement('button');
+            calBtn.className = 'btn btn-secondary btn-sm';
+            calBtn.title = App.L('Добавить в календарь', 'Add to Calendar');
+            calBtn.setAttribute('onclick', `App.addExpiryToCalendar('${m[1]}')`);
+            calBtn.innerHTML = '<i data-lucide="calendar-plus" width="14"></i>';
+            wrap.appendChild(calBtn);
+          });
+          App.refreshIcons();
+        };
+      }
+
+      if (window.AutoModule) {
+        const origAutoRender = AutoModule.render;
+        AutoModule.render = function () {
+          origAutoRender.call(this);
+          const root = document.getElementById('auto-root');
+          if (!root || this.subTab !== 'journal') return;
+          const car = AutoModule.getActiveCar();
+          root.querySelectorAll('button[onclick^="AutoModule.openLogModal(\'"]').forEach((btn) => {
+            const m = btn.getAttribute('onclick').match(/'([^']+)'/);
+            if (!m) return;
+            const log = (App.state.auto.logs || []).find((l) => l.id === m[1]);
+            const st = log ? AutoModule.calcLogStatus(log, car ? car.mileage : 0) : null;
+            if (!st || !st.nextDate) return;
+
+            const wrap = document.createElement('div');
+            wrap.className = 'row-gap';
+            const parent = btn.parentElement;
+            parent.insertBefore(wrap, btn);
+
+            const calBtn = document.createElement('button');
+            calBtn.className = 'btn btn-secondary btn-sm';
+            calBtn.title = App.L('Напомнить в календаре', 'Add to Calendar');
+            calBtn.setAttribute('onclick', `App.addAutoLogToCalendar('${m[1]}')`);
+            calBtn.innerHTML = '<i data-lucide="calendar-plus" width="14"></i>';
+            wrap.appendChild(calBtn);
+            wrap.appendChild(btn);
+          });
+          App.refreshIcons();
+        };
+      }
+    })();
+  </script>
 </body>
 </html>

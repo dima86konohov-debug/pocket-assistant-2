@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-assistant-v2';
+const CACHE_NAME = 'pocket-assistant-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
