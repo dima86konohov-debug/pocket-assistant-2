@@ -1,0 +1,8 @@
+{
+  "appId": "com.dima.pocketassistant",
+  "appName": "Ассистент",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
