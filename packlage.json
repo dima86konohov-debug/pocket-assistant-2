@@ -1,0 +1,16 @@
+{
+  "name": "pocket-assistant-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "echo ready"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/assets": "^3.0.0"
+  }
+}
