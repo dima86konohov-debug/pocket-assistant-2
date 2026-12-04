@@ -5098,5 +5098,141 @@
       }
     })();
   </script>
+  <!-- ========================================================= -->
+  <!-- ФИКС ЗВУКА УВЕДОМЛЕНИЙ ANDROID (КАНАЛ v2)                -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const CH_ID = 'reminders_v2';
+
+      function getLN() {
+        const cap = window.Capacitor;
+        if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+        return cap.Plugins?.LocalNotifications || null;
+      }
+
+      async function ensureSoundChannel(ln) {
+        try { await ln.deleteChannel({ id: 'reminders' }); } catch (e) {}
+        try {
+          await ln.createChannel({
+            id: CH_ID,
+            name: App.L('Напоминания со звуком', 'Sound Reminders'),
+            description: App.L('Подписки, сроки годности и авто', 'Subscriptions, expiry & auto alerts'),
+            importance: 5,
+            visibility: 1,
+            vibration: true
+          });
+        } catch (e) {}
+      }
+
+      App.requestNativeNotifs = async function () {
+        const ln = getLN();
+        if (!ln) return false;
+        try {
+          let perm = await ln.checkPermissions();
+          if (perm.display !== 'granted') perm = await ln.requestPermissions();
+          if (perm.display !== 'granted') return false;
+          await ensureSoundChannel(ln);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      };
+
+      App.testNativeNotification = async function () {
+        const ln = getLN();
+        if (!ln) {
+          App.playUrgentBeep3(true);
+          App.toast(App.L('Проигран звуковой сигнал', 'Sound test played'), 'success');
+          return;
+        }
+        const ok = await App.requestNativeNotifs();
+        if (!ok) {
+          App.toast(App.L('Разрешите уведомления в настройках Android', 'Allow notifications in Android settings'), 'warning');
+          return;
+        }
+        try {
+          await ln.schedule({
+            notifications: [{
+              id: 999999,
+              channelId: CH_ID,
+              title: App.L('Карманный Ассистент', 'Pocket Assistant'),
+              body: App.L('Тест: звуковые уведомления работают!', 'Test: sound notifications work!'),
+              schedule: { at: new Date(Date.now() + 3500), allowWhileIdle: true }
+            }]
+          });
+          App.toast(App.L('Сверните приложение! Сигнал через 3 сек.', 'Minimize app! Alert in 3 sec.'), 'success');
+        } catch (e) {
+          App.toast(App.L('Ошибка планирования уведомления', 'Schedule error'), 'danger');
+        }
+      };
+
+      App.syncLocalNotifications = async function () {
+        const ln = getLN();
+        if (!ln) return;
+        if (App.state.settings.alertSoundEnabled === false) {
+          try {
+            const pending = await ln.getPending();
+            if (pending?.notifications?.length) {
+              await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+            }
+          } catch (e) {}
+          return;
+        }
+        try {
+          let perm = await ln.checkPermissions();
+          if (perm.display === 'prompt' && !App._askedNotifOnce) {
+            App._askedNotifOnce = true;
+            perm = await ln.requestPermissions();
+          }
+          if (perm.display !== 'granted') return;
+          await ensureSoundChannel(ln);
+
+          const pending = await ln.getPending();
+          if (pending?.notifications?.length) {
+            await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+          }
+
+          const items = [];
+          let nextId = 1001;
+          const nowMs = Date.now();
+          const pushForDate = (dateStr, offsetDays, title, body) => {
+            if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + offsetDays, 9, 0, 0);
+            if (dt.getTime() > nowMs + 10000) {
+              items.push({ id: nextId++, channelId: CH_ID, title, body, schedule: { at: dt, allowWhileIdle: true } });
+            }
+          };
+
+          (App.state.finance?.subscriptions || []).forEach((s) => {
+            const money = App.fmtMoney(s.amount, s.currency);
+            pushForDate(s.nextDate, -1, App.L(`Завтра списание: ${s.name}`, `Due tomorrow: ${s.name}`), App.L(`Сумма: ${money}`, `Amount: ${money}`));
+            pushForDate(s.nextDate, 0, App.L(`Сегодня списание: ${s.name}`, `Due today: ${s.name}`), App.L(`Сумма: ${money}`, `Amount: ${money}`));
+          });
+
+          (App.state.home?.expiryItems || []).forEach((item) => {
+            pushForDate(item.expiryDate, -1, App.L(`Завтра истекает: ${item.name}`, `Expires tomorrow: ${item.name}`), App.L('Проверьте холодильник или аптечку', 'Check your fridge or first-aid kit'));
+            pushForDate(item.expiryDate, 0, App.L(`Истекает сегодня: ${item.name}`, `Expires today: ${item.name}`), App.L('Последний день срока годности!', 'Last day before expiry!'));
+          });
+
+          if (window.AutoModule) {
+            (App.state.auto?.cars || []).forEach((car) => {
+              AutoModule.getCarLogs(car.id).forEach((log) => {
+                const st = AutoModule.calcLogStatus(log, car.mileage);
+                if (st.tracked && st.nextDate) {
+                  pushForDate(st.nextDate, 0, App.L(`Плановое ТО: ${log.title}`, `Auto Service: ${log.title}`), car.name);
+                }
+              });
+            });
+          }
+
+          if (items.length > 0) {
+            await ln.schedule({ notifications: items.slice(0, 50) });
+          }
+        } catch (e) {}
+      };
+    })();
+  </script>
 </body>
 </html>
