@@ -4537,5 +4537,566 @@
       }
     })();
   </script> 
+  <!-- ========================================================= -->
+  <!-- МОДУЛЬ 8+9: КАЛЕНДАРЬ + ЗВУКОВЫЕ УВЕДОМЛЕНИЯ + ПОКУПКИ   -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      // ===== 1. Прямое открытие родного Календаря Android =====
+      const origICS = App.downloadCalendarICS;
+      App.downloadCalendarICS = async function (opts) {
+        const { title, description = '', dateStr } = opts || {};
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          App.toast(App.L('Не указана дата для календаря', 'No valid date for calendar'), 'warning');
+          return;
+        }
+        const cal = window.Capacitor?.Plugins?.CapacitorCalendar;
+        const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+        if (isNative && cal && typeof cal.createEventWithPrompt === 'function') {
+          try {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const startDate = new Date(y, m - 1, d, 9, 0, 0).getTime();
+            const endDate = startDate + 30 * 60 * 1000;
+            await cal.createEventWithPrompt({
+              title,
+              description,
+              startDate,
+              endDate,
+              alerts: [-15]
+            });
+            return;
+          } catch (err) {
+            const msg = String(err?.message || err || '').toLowerCase();
+            if (msg.includes('cancel')) return;
+          }
+        }
+        return origICS.call(this, opts);
+      };
+
+      // ===== 2. Усиленный мягкий тройной звук внутри приложения =====
+      App.playUrgentBeep3 = function (fromGesture = false) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        if (!App._alertAudioCtx) App._alertAudioCtx = new Ctx();
+        const ctx = App._alertAudioCtx;
+
+        const playNotes = () => {
+          const now = ctx.currentTime;
+          const freqs = [783.99, 880.0, 987.77];
+          freqs.forEach((freq, i) => {
+            const start = now + i * 0.26;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.exponentialRampToValueAtTime(0.32, start + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.24);
+          });
+        };
+
+        if (ctx.state === 'running') {
+          playNotes();
+          return true;
+        }
+        if (fromGesture) {
+          ctx.resume().then(() => {
+            if (ctx.state === 'running') playNotes();
+          }).catch(() => {});
+          return true;
+        }
+        return false;
+      };
+
+      document.addEventListener('pointerdown', () => {
+        if (App._alertAudioCtx && App._alertAudioCtx.state === 'suspended') {
+          App._alertAudioCtx.resume().catch(() => {});
+        }
+      }, { once: true });
+
+      // ===== 3. Нативные фоновые уведомления Android со звуком =====
+      function getLN() {
+        const cap = window.Capacitor;
+        if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
+        return cap.Plugins?.LocalNotifications || null;
+      }
+
+      async function ensureNotifChannel(ln) {
+        try {
+          await ln.createChannel({
+            id: 'reminders',
+            name: App.L('Напоминания ассистента', 'Assistant Reminders'),
+            description: App.L('Подписки, сроки годности и авто', 'Subscriptions, expiry & auto alerts'),
+            importance: 4,
+            visibility: 1,
+            sound: 'default',
+            vibration: true
+          });
+        } catch (e) {}
+      }
+
+      App.requestNativeNotifs = async function () {
+        const ln = getLN();
+        if (!ln) return false;
+        try {
+          let perm = await ln.checkPermissions();
+          if (perm.display !== 'granted') {
+            perm = await ln.requestPermissions();
+          }
+          if (perm.display !== 'granted') return false;
+          await ensureNotifChannel(ln);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      };
+
+      App.testNativeNotification = async function () {
+        const ln = getLN();
+        if (!ln) {
+          App.playUrgentBeep3(true);
+          App.toast(App.L('В браузере проигран звуковой сигнал', 'Browser sound test played'), 'success');
+          return;
+        }
+        const ok = await App.requestNativeNotifs();
+        if (!ok) {
+          App.toast(App.L('Разрешите уведомления в настройках Android', 'Please allow notifications in Android settings'), 'warning');
+          return;
+        }
+        try {
+          await ln.schedule({
+            notifications: [{
+              id: 999999,
+              channelId: 'reminders',
+              title: App.L('Карманный Ассистент', 'Pocket Assistant'),
+              body: App.L('Тест: звуковые уведомления работают отлично!', 'Test: sound notifications work!'),
+              schedule: { at: new Date(Date.now() + 3500), allowWhileIdle: true }
+            }]
+          });
+          App.toast(App.L('Уведомление со звуком придёт через 3 секунды!', 'Sound notification arriving in 3 seconds!'), 'success');
+        } catch (e) {
+          App.toast(App.L('Ошибка планирования уведомления', 'Could not schedule notification'), 'danger');
+        }
+      };
+
+      App.openExactAlarmSettings = async function () {
+        const ln = getLN();
+        if (ln && typeof ln.changeExactNotificationSetting === 'function') {
+          try {
+            await ln.changeExactNotificationSetting();
+          } catch (e) {}
+        }
+      };
+
+      App.syncLocalNotifications = async function () {
+        const ln = getLN();
+        if (!ln) return;
+        if (App.state.settings.alertSoundEnabled === false) {
+          try {
+            const pending = await ln.getPending();
+            if (pending?.notifications?.length) {
+              await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+            }
+          } catch (e) {}
+          return;
+        }
+
+        try {
+          let perm = await ln.checkPermissions();
+          if (perm.display === 'prompt' && !App._askedNotifOnce) {
+            App._askedNotifOnce = true;
+            perm = await ln.requestPermissions();
+          }
+          if (perm.display !== 'granted') return;
+          await ensureNotifChannel(ln);
+
+          const pending = await ln.getPending();
+          if (pending?.notifications?.length) {
+            await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+          }
+
+          const items = [];
+          let nextId = 1001;
+          const nowMs = Date.now();
+
+          const pushForDate = (dateStr, offsetDays, title, body) => {
+            if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + offsetDays, 9, 0, 0);
+            if (dt.getTime() > nowMs + 10000) {
+              items.push({
+                id: nextId++,
+                channelId: 'reminders',
+                title,
+                body,
+                schedule: { at: dt, allowWhileIdle: true }
+              });
+            }
+          };
+
+          (App.state.finance?.subscriptions || []).forEach((s) => {
+            const money = App.fmtMoney(s.amount, s.currency);
+            pushForDate(s.nextDate, -1, App.L(`Завтра списание: ${s.name}`, `Due tomorrow: ${s.name}`), App.L(`Сумма: ${money}`, `Amount: ${money}`));
+            pushForDate(s.nextDate, 0, App.L(`Сегодня списание: ${s.name}`, `Due today: ${s.name}`), App.L(`Сумма: ${money}`, `Amount: ${money}`));
+          });
+
+          (App.state.home?.expiryItems || []).forEach((item) => {
+            pushForDate(item.expiryDate, -1, App.L(`Завтра истекает: ${item.name}`, `Expires tomorrow: ${item.name}`), App.L('Проверьте холодильник или аптечку', 'Check your fridge or first-aid kit'));
+            pushForDate(item.expiryDate, 0, App.L(`Истекает сегодня: ${item.name}`, `Expires today: ${item.name}`), App.L('Последний день срока годности!', 'Last day before expiry!'));
+          });
+
+          if (window.AutoModule) {
+            (App.state.auto?.cars || []).forEach((car) => {
+              AutoModule.getCarLogs(car.id).forEach((log) => {
+                const st = AutoModule.calcLogStatus(log, car.mileage);
+                if (st.tracked && st.nextDate) {
+                  pushForDate(st.nextDate, 0, App.L(`Плановое ТО: ${log.title}`, `Auto Service: ${log.title}`), car.name);
+                }
+              });
+            });
+          }
+
+          if (items.length > 0) {
+            await ln.schedule({ notifications: items.slice(0, 50) });
+          }
+        } catch (e) {
+          console.warn('LocalNotifications sync skipped:', e);
+        }
+      };
+
+      const origSave = App.save;
+      App.save = function () {
+        origSave.call(this);
+        clearTimeout(App._notifSyncTimer);
+        App._notifSyncTimer = setTimeout(() => App.syncLocalNotifications(), 600);
+      };
+
+      setTimeout(() => App.syncLocalNotifications(), 1500);
+
+      const origSettings = App.renderSettings;
+      App.renderSettings = function () {
+        origSettings.call(this);
+        const root = document.getElementById('settings-root');
+        const firstCard = root ? root.querySelector('.card') : null;
+        if (!firstCard || !getLN()) return;
+
+        const box = document.createElement('div');
+        box.style.cssText = 'padding-top:12px;margin-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;';
+        box.innerHTML = `
+          <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="App.testNativeNotification()">
+            <i data-lucide="bell-ring" width="14"></i> ${App.L('Тест в шторку (3 сек)', 'Test Notification (3s)')}
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="App.openExactAlarmSettings()" title="${App.L('Точное время будильников', 'Exact alarm settings')}">
+            <i data-lucide="clock" width="14"></i>
+          </button>
+        `;
+        firstCard.appendChild(box);
+        App.refreshIcons();
+      };
+
+      // ===== 4. Список покупок =====
+      if (!Array.isArray(App.state.finance.shoppingList)) {
+        App.state.finance.shoppingList = [];
+      }
+
+      const SHOP_QUICK_CHIPS = [
+        { ru: 'Молоко', en: 'Milk' },
+        { ru: 'Хлеб', en: 'Bread' },
+        { ru: 'Яйца', en: 'Eggs' },
+        { ru: 'Вода', en: 'Water' },
+        { ru: 'Кофе', en: 'Coffee' },
+        { ru: 'Овощи и фрукты', en: 'Fruits & Veg' }
+      ];
+
+      const ShoppingModule = {
+        getList() {
+          if (!Array.isArray(App.state.finance.shoppingList)) {
+            App.state.finance.shoppingList = [];
+          }
+          return App.state.finance.shoppingList;
+        },
+
+        addQuick(nameArg = null) {
+          const inp = document.getElementById('shop-quick-input');
+          const name = (nameArg || inp?.value || '').trim();
+          if (!name) {
+            App.toast(App.L('Введите название товара', 'Enter item name'), 'warning');
+            return;
+          }
+          const list = this.getList();
+          list.unshift({ id: 'sh_' + App.uid(), name, qty: '1', price: '', done: false });
+          App.save();
+          if (inp && !nameArg) inp.value = '';
+          FinanceModule.subTab = 'shop';
+          FinanceModule.render();
+          setTimeout(() => document.getElementById('shop-quick-input')?.focus(), 40);
+        },
+
+        toggle(id) {
+          const item = this.getList().find((x) => x.id === id);
+          if (!item) return;
+          item.done = !item.done;
+          App.save();
+          FinanceModule.render();
+        },
+
+        remove(id) {
+          App.state.finance.shoppingList = this.getList().filter((x) => x.id !== id);
+          App.save();
+          FinanceModule.render();
+        },
+
+        clearDone() {
+          const before = this.getList().length;
+          App.state.finance.shoppingList = this.getList().filter((x) => !x.done);
+          if (App.state.finance.shoppingList.length === before) {
+            App.toast(App.L('Нет купленных товаров для очистки', 'No checked items to clear'), 'warning');
+            return;
+          }
+          App.save();
+          FinanceModule.render();
+          App.toast(App.L('Купленные товары удалены', 'Checked items cleared'), 'success');
+        },
+
+        copyList() {
+          const list = this.getList();
+          if (list.length === 0) {
+            App.toast(App.L('Список покупок пуст', 'Shopping list is empty'), 'warning');
+            return;
+          }
+          const cur = App.state.settings.currency || '₽';
+          const lines = list.map((x) => {
+            const mark = x.done ? '☑' : '☐';
+            const q = x.qty && x.qty !== '1' ? ` (${x.qty})` : '';
+            const p = Number(x.price) > 0 ? ` — ${App.fmtNum(x.price, 2)} ${cur}` : '';
+            return `${mark} ${x.name}${q}${p}`;
+          });
+          App.copyText(lines.join('\n'), App.L('Список покупок', 'Shopping list'));
+        },
+
+        openEditModal(id = null) {
+          const isNew = !id;
+          const item = isNew
+            ? { id: '', name: '', qty: '1', price: '' }
+            : this.getList().find((x) => x.id === id);
+          if (!item) return;
+
+          const cur = App.state.settings.currency || '₽';
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${isNew ? App.L('Добавить в покупки', 'Add to Shopping List') : App.L('Изменить товар', 'Edit Item')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Название *', 'Item Name *')}</label>
+              <input id="sh-edit-name" class="input" value="${App.esc(item.name)}" placeholder="${App.L('Например: Сыр, Стиральный порошок', 'e.g. Cheese, Detergent')}" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Количество', 'Quantity')}</label>
+                <input id="sh-edit-qty" class="input" value="${App.esc(item.qty || '1')}" placeholder="1 шт / 2 кг" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Цена (необязательно)', 'Price (optional)')} (${App.esc(cur)})</label>
+                <input id="sh-edit-price" class="input" type="number" inputmode="decimal" value="${App.esc(item.price || '')}" placeholder="0" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="ShoppingModule.saveItem('${id || ''}')">${App.L('Сохранить', 'Save')}</button>
+            ${!isNew ? `<button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="ShoppingModule.remove('${item.id}'); App.closeModal();">${App.L('Удалить', 'Delete')}</button>` : ''}
+          `);
+        },
+
+        saveItem(id) {
+          const name = (document.getElementById('sh-edit-name').value || '').trim();
+          const qty = (document.getElementById('sh-edit-qty').value || '1').trim();
+          const price = document.getElementById('sh-edit-price').value;
+          if (!name) {
+            App.toast(App.L('Укажите название товара', 'Enter item name'), 'warning');
+            return;
+          }
+          if (id) {
+            const item = this.getList().find((x) => x.id === id);
+            if (item) {
+              item.name = name;
+              item.qty = qty;
+              item.price = price;
+            }
+          } else {
+            this.getList().unshift({ id: 'sh_' + App.uid(), name, qty, price, done: false });
+          }
+          App.save();
+          App.closeModal();
+          FinanceModule.subTab = 'shop';
+          FinanceModule.render();
+          App.toast(App.L('Список покупок обновлён', 'Shopping list updated'), 'success');
+        },
+
+        renderBody() {
+          const list = this.getList();
+          const sorted = [...list].sort((a, b) => Number(a.done) - Number(b.done));
+          const leftCount = list.filter((x) => !x.done).length;
+          const doneCount = list.length - leftCount;
+          const totalSum = list.reduce((s, x) => s + (Number(x.price) || 0), 0);
+          const leftSum = list.filter((x) => !x.done).reduce((s, x) => s + (Number(x.price) || 0), 0);
+          const cur = App.state.settings.currency || '₽';
+
+          return `
+            <div class="card">
+              <div class="grid-2">
+                <div class="stat-box">
+                  <div class="stat-label">${App.L('Осталось купить', 'Remaining')}</div>
+                  <div class="stat-value">${leftCount} <span class="xs muted">/ ${list.length}</span></div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">${App.L('Сумма списка', 'Estimated Total')}</div>
+                  <div class="stat-value">${App.fmtNum(totalSum, 0)} ${cur}</div>
+                  ${leftSum !== totalSum ? `<div class="xs muted">${App.L('Осталось:', 'Left:')} ${App.fmtNum(leftSum, 0)} ${cur}</div>` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row-gap" style="margin-bottom:10px;">
+                <input id="shop-quick-input" class="input" placeholder="${App.L('Что купить? (Enter — добавить)', 'What to buy? (Enter to add)')}"
+                  onkeydown="if(event.key==='Enter') ShoppingModule.addQuick()" />
+                <button class="btn btn-primary" onclick="ShoppingModule.addQuick()">
+                  <i data-lucide="plus" width="18"></i>
+                </button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${SHOP_QUICK_CHIPS.map((c) => {
+                  const lbl = App.L(c.ru, c.en);
+                  return `<button class="btn btn-secondary btn-sm" onclick="ShoppingModule.addQuick('${App.esc(lbl)}')">+ ${App.esc(lbl)}</button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            ${sorted.length === 0 ? `
+              <div class="card empty-state">
+                <i data-lucide="shopping-cart" width="36" height="36" style="margin-bottom:8px;opacity:0.5;"></i>
+                <div class="bold">${App.L('Список покупок пуст', 'Shopping list is empty')}</div>
+                <div class="xs muted" style="margin-top:4px;">${App.L('Добавляйте товары строкой выше или нажмите на быструю подсказку.', 'Type an item above or tap a quick suggestion.')}</div>
+              </div>
+            ` : `
+              <div class="card">
+                ${sorted.map((item) => `
+                  <div class="list-item row-between" style="cursor:pointer;" onclick="ShoppingModule.toggle('${item.id}')">
+                    <div class="row-gap" style="flex:1;min-width:0;">
+                      <input type="checkbox" ${item.done ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--primary);flex-shrink:0;"
+                        onclick="event.stopPropagation(); ShoppingModule.toggle('${item.id}')" />
+                      <div style="min-width:0;">
+                        <div class="bold" style="word-break:break-word;${item.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">
+                          ${App.esc(item.name)}
+                        </div>
+                        <div class="xs muted">
+                          ${item.qty && item.qty !== '1' ? `${App.esc(item.qty)}` : ''}
+                          ${Number(item.price) > 0 ? `${item.qty && item.qty !== '1' ? ' • ' : ''}${App.fmtNum(item.price, 2)} ${cur}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="row-gap">
+                      <button class="btn-ghost" onclick="event.stopPropagation(); ShoppingModule.openEditModal('${item.id}')">
+                        <i data-lucide="pencil" width="15"></i>
+                      </button>
+                      <button class="btn-ghost" onclick="event.stopPropagation(); ShoppingModule.remove('${item.id}')">
+                        <i data-lucide="x" width="16"></i>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+
+                <div class="grid-2" style="margin-top:12px;">
+                  <button class="btn btn-secondary btn-sm" onclick="ShoppingModule.copyList()">
+                    <i data-lucide="copy" width="14"></i> ${App.L('Копировать', 'Copy List')}
+                  </button>
+                  <button class="btn btn-danger btn-sm" onclick="ShoppingModule.clearDone()">
+                    <i data-lucide="trash-2" width="14"></i> ${App.L('Убрать купленное', 'Clear Checked')} (${doneCount})
+                  </button>
+                </div>
+              </div>
+            `}
+          `;
+        }
+      };
+
+      window.ShoppingModule = ShoppingModule;
+
+      if (window.FinanceModule) {
+        const origFinRender = FinanceModule.render;
+        const origOpenSub = FinanceModule.openSubModal;
+
+        FinanceModule.render = function () {
+          const root = document.getElementById('finance-root');
+          if (!root) return;
+
+          if (this.subTab === 'shop') {
+            const subTabs = `
+              <div class="seg-tabs">
+                <button class="seg-tab" onclick="FinanceModule.switchSubTab('subs')">${App.L('Подписки', 'Subscriptions')}</button>
+                <button class="seg-tab active" onclick="FinanceModule.switchSubTab('shop')">${App.L('Покупки', 'Shopping')}</button>
+                <button class="seg-tab" onclick="FinanceModule.switchSubTab('fair')">${App.L('Честная цена', 'Unit Price')}</button>
+                <button class="seg-tab" onclick="FinanceModule.switchSubTab('life')">${App.L('Часы жизни', 'Life Hours')}</button>
+                <button class="seg-tab" onclick="FinanceModule.switchSubTab('split')">${App.L('Скидки и чек', 'Discount & Split')}</button>
+              </div>
+            `;
+            root.innerHTML = subTabs + ShoppingModule.renderBody();
+            App.refreshIcons();
+            return;
+          }
+
+          origFinRender.call(this);
+          const tabsBar = root.querySelector('.seg-tabs');
+          if (tabsBar && !tabsBar.querySelector('[data-shoptab]')) {
+            const shopBtn = document.createElement('button');
+            shopBtn.className = 'seg-tab';
+            shopBtn.setAttribute('data-shoptab', '1');
+            shopBtn.textContent = App.L('Покупки', 'Shopping');
+            shopBtn.setAttribute('onclick', "FinanceModule.switchSubTab('shop')");
+            const firstTab = tabsBar.children[0];
+            if (firstTab && firstTab.nextSibling) {
+              tabsBar.insertBefore(shopBtn, firstTab.nextSibling);
+            } else {
+              tabsBar.appendChild(shopBtn);
+            }
+          }
+        };
+
+        App.registerModule(
+          'finance',
+          () => FinanceModule.render(),
+          () => (FinanceModule.subTab === 'shop' ? ShoppingModule.openEditModal(null) : origOpenSub.call(FinanceModule, null))
+        );
+      }
+
+      if (window.DashboardModule) {
+        const origDash = DashboardModule.render;
+        DashboardModule.render = function () {
+          origDash.call(this);
+          const root = document.getElementById('dashboard-root');
+          if (!root) return;
+          const left = ShoppingModule.getList().filter((x) => !x.done).length;
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.style.cssText = 'margin-top:12px;cursor:pointer;';
+          card.setAttribute('onclick', "DashboardModule.openSubTool('finance','shop')");
+          card.innerHTML = `
+            <div class="row-between">
+              <div class="row-gap">
+                <i data-lucide="shopping-cart" width="20" style="color:var(--success);"></i>
+                <div>
+                  <div class="bold small">${App.L('Список покупок', 'Shopping List')}</div>
+                  <div class="xs muted">${App.L('Осталось купить позиций:', 'Items left to buy:')} ${left}</div>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" width="18" class="muted"></i>
+            </div>
+          `;
+          root.appendChild(card);
+          App.refreshIcons();
+        };
+      }
+    })();
+  </script>
 </body>
 </html>
