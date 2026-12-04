@@ -1,0 +1,3996 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ассистент" />
+  <title>Карманный Ассистент — Суперапп</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M32 14l5 13 13 5-13 5-5 13-5-13-13-5 13-5z' fill='%23fff'/%3E%3C/svg%3E" />
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: rgba(79, 70, 229, 0.12);
+      --accent: #06b6d4;
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --pro-grad: linear-gradient(135deg, #f59e0b, #ea580c);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --nav-height: 68px;
+      --header-height: 60px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #151e32;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --primary-soft: rgba(99, 102, 241, 0.18);
+      --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ===== Оболочка приложения ===== */
+    #app-shell {
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg);
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: calc(var(--header-height) + var(--safe-top));
+      padding: var(--safe-top) 16px 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .plan-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .plan-pill.free {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .plan-pill.pro {
+      background: var(--pro-grad);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.2s;
+    }
+
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* ===== Основная область ===== */
+    .app-main {
+      flex: 1;
+      padding: 16px 14px calc(var(--nav-height) + var(--safe-bottom) + 84px);
+    }
+
+    .screen { display: none; animation: fadeIn 0.2s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Нижняя навигация ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 600px;
+      height: calc(var(--nav-height) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 50;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 2px;
+      position: relative;
+      transition: color 0.18s;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 28px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+      background: var(--primary);
+    }
+
+    /* ===== Плавающая кнопка (+) ===== */
+    .fab {
+      position: fixed;
+      right: max(16px, calc(50% - 284px));
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 16px);
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 28px;
+      font-weight: 400;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.4);
+      cursor: pointer;
+      z-index: 45;
+      transition: transform 0.15s ease;
+    }
+
+    .fab:active { transform: scale(0.92); }
+
+    /* ===== UI-компоненты для всех модулей ===== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 18px 4px 10px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .row-gap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .muted { color: var(--text-muted); }
+    .small { font-size: 13px; }
+    .xs { font-size: 12px; }
+    .bold { font-weight: 700; }
+
+    /* Сегментированные под-вкладки */
+    .seg-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .seg-tabs::-webkit-scrollbar { display: none; }
+
+    .seg-tab {
+      flex: 1;
+      min-width: max-content;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+    }
+
+    .seg-tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+    }
+
+    /* Кнопки */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s, background-color 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-block { width: 100%; }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-pro { background: var(--pro-grad); color: #fff; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35); }
+    .btn-ghost { background: transparent; color: var(--text-muted); padding: 6px 10px; min-height: 34px; }
+
+    /* Бейджи */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-muted { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Формы */
+    .form-group { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .textarea { min-height: 86px; resize: vertical; }
+
+    /* Прогресс-бар */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    /* Переключатель Switch */
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.25s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .switch-slider { background: var(--primary); }
+    .switch input:checked + .switch-slider::before { transform: translateX(22px); }
+
+    /* Списки и элементы */
+    .list-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .list-item:last-child { margin-bottom: 0; }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+    }
+
+    /* ===== Модальная шторка ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 18px 18px calc(20px + var(--safe-bottom));
+      box-shadow: var(--shadow-md);
+      animation: slideUp 0.22s ease;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+      margin: 0 auto 14px;
+    }
+
+    /* ===== Экран ПИН-кода ===== */
+    .pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .pin-overlay.open { display: flex; }
+
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin: 24px 0 32px;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .pin-dot.filled {
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: scale(1.1);
+    }
+
+    .pin-dot.error {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 74px);
+      gap: 14px;
+    }
+
+    .pin-key {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 24px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background-color 0.12s, transform 0.1s;
+    }
+
+    .pin-key:active {
+      background: var(--primary-soft);
+      transform: scale(0.94);
+    }
+
+    /* ===== Тост-уведомления ===== */
+    .toast-container {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 28px);
+      max-width: 420px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.warning { border-left: 4px solid var(--warning); }
+    .toast.danger { border-left: 4px solid var(--danger); }
+
+    .shake {
+      animation: shakeAnim 0.35s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Экран блокировки по ПИН-коду -->
+  <div id="pin-screen" class="pin-overlay">
+    <div class="brand-dot" style="width:52px;height:52px;border-radius:16px;margin-bottom:14px;">
+      <i data-lucide="lock"></i>
+    </div>
+    <h2 style="margin:0 0 6px;font-size:20px;">Введите ПИН-код</h2>
+    <p id="pin-hint" class="muted small" style="margin:0;">Защита вашего Карманного Ассистента</p>
+    <div id="pin-dots" class="pin-dots">
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+      <div class="pin-dot"></div>
+    </div>
+    <div class="pin-keypad">
+      <button class="pin-key" onclick="App.pinPress('1')">1</button>
+      <button class="pin-key" onclick="App.pinPress('2')">2</button>
+      <button class="pin-key" onclick="App.pinPress('3')">3</button>
+      <button class="pin-key" onclick="App.pinPress('4')">4</button>
+      <button class="pin-key" onclick="App.pinPress('5')">5</button>
+      <button class="pin-key" onclick="App.pinPress('6')">6</button>
+      <button class="pin-key" onclick="App.pinPress('7')">7</button>
+      <button class="pin-key" onclick="App.pinPress('8')">8</button>
+      <button class="pin-key" onclick="App.pinPress('9')">9</button>
+      <button class="pin-key" style="border:none;background:transparent;" onclick="App.pinClear()">C</button>
+      <button class="pin-key" onclick="App.pinPress('0')">0</button>
+      <button class="pin-key" style="border:none;background:transparent;" onclick="App.pinBackspace()">⌫</button>
+    </div>
+  </div>
+
+  <!-- Основная оболочка приложения -->
+  <div id="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-dot">
+          <i data-lucide="sparkles" width="18" height="18"></i>
+        </div>
+        <div class="header-title" id="header-screen-title">Главная</div>
+      </div>
+      <div class="header-actions">
+        <button id="header-plan-btn" class="plan-pill free" onclick="App.openProModal()">FREE</button>
+        <button class="icon-btn" onclick="App.toggleTheme()" aria-label="Сменить тему" title="Сменить тему">
+          <i id="theme-icon" data-lucide="moon" width="18" height="18"></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Экран 0: Главный дашборд -->
+      <section id="screen-dashboard" class="screen active">
+        <div id="dashboard-root"></div>
+      </section>
+
+      <!-- Экран 1: Авто -->
+      <section id="screen-auto" class="screen">
+        <div id="auto-root"></div>
+      </section>
+
+      <!-- Экран 2: Финансы -->
+      <section id="screen-finance" class="screen">
+        <div id="finance-root"></div>
+      </section>
+
+      <!-- Экран 3: Дом и быт -->
+      <section id="screen-home" class="screen">
+        <div id="home-root"></div>
+      </section>
+
+      <!-- Экран 4: Инструменты и Настройки -->
+      <section id="screen-tools" class="screen">
+        <div id="tools-root"></div>
+        <div id="settings-root"></div>
+      </section>
+    </main>
+
+    <!-- Плавающая кнопка быстрого действия -->
+    <button id="fab-quick-add" class="fab" onclick="App.openQuickAdd()" aria-label="Быстрое добавление">+</button>
+
+    <!-- Нижняя панель навигации -->
+    <nav class="bottom-nav" aria-label="Основная навигация">
+      <button class="nav-item active" data-tab="dashboard" onclick="App.navigate('dashboard')">
+        <i data-lucide="home" width="21" height="21"></i>
+        <span>Главная</span>
+      </button>
+      <button class="nav-item" data-tab="auto" onclick="App.navigate('auto')">
+        <i data-lucide="car" width="21" height="21"></i>
+        <span>Авто</span>
+      </button>
+      <button class="nav-item" data-tab="finance" onclick="App.navigate('finance')">
+        <i data-lucide="wallet" width="21" height="21"></i>
+        <span>Финансы</span>
+      </button>
+      <button class="nav-item" data-tab="home" onclick="App.navigate('home')">
+        <i data-lucide="package-check" width="21" height="21"></i>
+        <span>Дом</span>
+      </button>
+      <button class="nav-item" data-tab="tools" onclick="App.navigate('tools')">
+        <i data-lucide="sliders-horizontal" width="21" height="21"></i>
+        <span>Опции</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Универсальное модальное окно (шторка снизу) -->
+  <div id="modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) App.closeModal()">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Скрытый input для импорта JSON -->
+  <input type="file" id="json-import-input" accept="application/json,.json" class="hidden" onchange="App.handleImportFile(event)" />
+
+  <!-- Контейнер уведомлений -->
+  <div id="toast-container" class="toast-container"></div>
+  
+  <!-- ========================================================= -->
+  <!-- ЯДРО ПРИЛОЖЕНИЯ (CORE ENGINE)                             -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'pocket_assistant_superapp_v1';
+
+      const CURRENCIES = [
+        { code: 'BYN', ru: 'BYN — Белорусский рубль', en: 'BYN — Belarusian Ruble' },
+        { code: '₽', ru: '₽ — Российский рубль', en: '₽ — Russian Ruble' },
+        { code: '$', ru: '$ — Доллар США', en: '$ — US Dollar' },
+        { code: '€', ru: '€ — Евро', en: '€ — Euro' }
+      ];
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function todayStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createDefaultState() {
+        return {
+          settings: {
+            lang: 'ru',
+            theme: 'light',
+            pinEnabled: false,
+            pinCode: '',
+            isPro: false,
+            proActivatedAt: null,
+            currency: '₽',
+            monthlyIncome: 80000,
+            workHoursPerMonth: 168
+          },
+          auto: {
+            activeCarId: 'car_default',
+            cars: [
+              {
+                id: 'car_default',
+                name: 'Мой автомобиль',
+                plate: '',
+                vin: '',
+                insurance: '',
+                mileage: 45000,
+                contacts: {
+                  tow: '',
+                  master: '',
+                  emergency: '112'
+                }
+              }
+            ],
+            logs: []
+          },
+          finance: {
+            subscriptions: [],
+            fairPrice: {
+              aName: 'Товар 1',
+              aPrice: '189',
+              aWeight: '850',
+              bName: 'Товар 2',
+              bPrice: '215',
+              bWeight: '1000',
+              unit: 'г/мл'
+            },
+            lifeCost: {
+              itemPrice: '5000'
+            },
+            discount: {
+              price: '3500',
+              percent: '15'
+            },
+            splitter: {
+              total: '4200',
+              tipPercent: '10',
+              people: '3'
+            }
+          },
+          home: {
+            expiryItems: [],
+            rareTasks: [
+              { id: 'rt_1', title: 'Замена картриджа фильтра воды', titleEn: 'Water filter cartridge replacement', lastDate: todayStr(-42), icon: 'droplets' },
+              { id: 'rt_2', title: 'Чистка барабана стиральной машины', titleEn: 'Washing machine drum cleaning', lastDate: todayStr(-25), icon: 'sparkles' },
+              { id: 'rt_3', title: 'Замена зубной щётки', titleEn: 'Toothbrush replacement', lastDate: todayStr(-65), icon: 'smile' }
+            ],
+            checklists: [
+              {
+                id: 'cl_car',
+                title: 'В дорогу на авто',
+                titleEn: 'Road trip by car',
+                isDefault: true,
+                items: [
+                  { id: 'i1', text: 'Водительские права и СТС', textEn: 'Driver license & registration', done: false },
+                  { id: 'i2', text: 'Полис ОСАГО', textEn: 'Car insurance policy', done: false },
+                  { id: 'i3', text: 'Зарядка для телефона в прикуриватель', textEn: 'Car phone charger', done: false },
+                  { id: 'i4', text: 'Аптечка, знак аварийной остановки, жилет', textEn: 'First-aid kit, warning triangle, vest', done: false },
+                  { id: 'i5', text: 'Вода и перекус в дорогу', textEn: 'Water and snacks', done: false }
+                ]
+              },
+              {
+                id: 'cl_vacation',
+                title: 'В отпуск',
+                titleEn: 'Vacation',
+                isDefault: true,
+                items: [
+                  { id: 'v1', text: 'Паспорт, билеты, бронь отеля', textEn: 'Passport, tickets, hotel booking', done: false },
+                  { id: 'v2', text: 'Пауэрбанк и кабели', textEn: 'Powerbank and cables', done: false },
+                  { id: 'v3', text: 'Базовая аптечка', textEn: 'Basic first-aid kit', done: false },
+                  { id: 'v4', text: 'Солнцезащитный крем и очки', textEn: 'Sunscreen and sunglasses', done: false }
+                ]
+              },
+              {
+                id: 'cl_hospital',
+                title: 'В больницу',
+                titleEn: 'Hospital visit',
+                isDefault: true,
+                items: [
+                  { id: 'h1', text: 'Паспорт, полис, документы', textEn: 'ID, insurance, medical documents', done: false },
+                  { id: 'h2', text: 'Направление и прошлые анализы', textEn: 'Referral and previous test results', done: false },
+                  { id: 'h3', text: 'Сменная обувь и гигиена', textEn: 'Slippers and hygiene items', done: false },
+                  { id: 'h4', text: 'Зарядка и бутылка воды', textEn: 'Charger and bottle of water', done: false }
+                ]
+              },
+              {
+                id: 'cl_shop',
+                title: 'Поход в магазин',
+                titleEn: 'Grocery shopping',
+                isDefault: true,
+                items: [
+                  { id: 's1', text: 'Многоразовая сумка / пакет', textEn: 'Reusable shopping bag', done: false },
+                  { id: 's2', text: 'Молоко, яйца, хлеб', textEn: 'Milk, eggs, bread', done: false },
+                  { id: 's3', text: 'Овощи и фрукты', textEn: 'Vegetables and fruits', done: false }
+                ]
+              }
+            ]
+          },
+          tools: {
+            pomodoro: {
+              workMin: 25,
+              breakMin: 5
+            },
+            passwordOpts: {
+              length: 16,
+              upper: true,
+              lower: true,
+              numbers: true,
+              symbols: true
+            }
+          }
+        };
+      }
+
+      function deepMerge(target, source) {
+        if (!source || typeof source !== 'object') return target;
+        const out = Array.isArray(target) ? [...target] : { ...target };
+        for (const key of Object.keys(source)) {
+          if (
+            source[key] &&
+            typeof source[key] === 'object' &&
+            !Array.isArray(source[key]) &&
+            target[key] &&
+            typeof target[key] === 'object' &&
+            !Array.isArray(target[key])
+          ) {
+            out[key] = deepMerge(target[key], source[key]);
+          } else {
+            out[key] = source[key];
+          }
+        }
+        return out;
+      }
+
+      function loadState() {
+        const def = createDefaultState();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          const parsed = JSON.parse(raw);
+          const merged = deepMerge(def, parsed);
+          const allowedCodes = CURRENCIES.map((c) => c.code);
+          if (!allowedCodes.includes(merged.settings.currency)) {
+            merged.settings.currency = '₽';
+          }
+          if (merged.settings.lang !== 'en' && merged.settings.lang !== 'ru') {
+            merged.settings.lang = 'ru';
+          }
+          return merged;
+        } catch (e) {
+          console.error('localStorage read error:', e);
+          return def;
+        }
+      }
+
+      const App = {
+        CURRENCIES,
+        state: loadState(),
+        currentTab: 'dashboard',
+        renderers: {},
+        quickAddProviders: {},
+        pinBuffer: '',
+
+        isEn() {
+          return this.state.settings.lang === 'en';
+        },
+
+        L(ru, en) {
+          return this.isEn() ? en : ru;
+        },
+
+        getScreenTitle(tab) {
+          const map = {
+            dashboard: this.L('Главная', 'Dashboard'),
+            auto: this.L('Бортовой журнал', 'Auto Logbook'),
+            finance: this.L('Финансы и покупки', 'Finance & Shopping'),
+            home: this.L('Дом и быт', 'Home & Life'),
+            tools: this.L('Инструменты и опции', 'Tools & Settings')
+          };
+          return map[tab] || map.dashboard;
+        },
+
+        esc(str) {
+          return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        },
+
+        uid,
+        todayStr,
+
+        daysDiff(targetDateStr, fromDateStr = todayStr()) {
+          if (!targetDateStr) return null;
+          const a = new Date(fromDateStr + 'T00:00:00');
+          const b = new Date(targetDateStr + 'T00:00:00');
+          return Math.round((b - a) / 86400000);
+        },
+
+        fmtNum(val, decimals = 0) {
+          const num = Number(val) || 0;
+          return num.toLocaleString(this.isEn() ? 'en-US' : 'ru-RU', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+          });
+        },
+
+        fmtMoney(val, currency = null) {
+          const cur = currency || this.state.settings.currency || '₽';
+          return `${this.fmtNum(val, 0)} ${cur}`;
+        },
+
+        save() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+          } catch (e) {
+            this.toast(this.L('Ошибка сохранения данных в памяти браузера', 'Failed to save data to browser storage'), 'danger');
+          }
+        },
+
+        init() {
+          this.applyTheme();
+          this.applyLanguage();
+          this.updatePlanBadge();
+          this.registerServiceWorker();
+
+          if (this.state.settings.pinEnabled && /^\d{4}$/.test(this.state.settings.pinCode)) {
+            this.showPinScreen();
+          }
+
+          this.navigate('dashboard', false);
+          this.refreshIcons();
+        },
+
+        refreshIcons() {
+          if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+          }
+        },
+
+        registerServiceWorker() {
+          if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+              navigator.serviceWorker.register('./sw.js').catch((err) => {
+                console.warn('SW registration skipped:', err);
+              });
+            });
+          }
+        },
+
+        registerModule(tabName, renderFn, quickAddFn = null) {
+          this.renderers[tabName] = renderFn;
+          if (quickAddFn) this.quickAddProviders[tabName] = quickAddFn;
+          if (this.currentTab === tabName) {
+            this.renderCurrentScreen();
+          }
+        },
+
+        navigate(tabName, scrollTop = true) {
+          const valid = ['dashboard', 'auto', 'finance', 'home', 'tools'];
+          if (!valid.includes(tabName)) tabName = 'dashboard';
+          this.currentTab = tabName;
+
+          document.querySelectorAll('.screen').forEach((el) => el.classList.remove('active'));
+          const activeScreen = document.getElementById(`screen-${tabName}`);
+          if (activeScreen) activeScreen.classList.add('active');
+
+          document.querySelectorAll('.nav-item').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.tab === tabName);
+          });
+
+          const titleEl = document.getElementById('header-screen-title');
+          if (titleEl) titleEl.textContent = this.getScreenTitle(tabName);
+
+          this.renderCurrentScreen();
+          if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        renderCurrentScreen() {
+          const fn = this.renderers[this.currentTab];
+          if (typeof fn === 'function') {
+            fn();
+          }
+          if (this.currentTab === 'tools') {
+            this.renderSettings();
+          }
+          this.refreshIcons();
+        },
+
+        // ===== Язык и Валюта =====
+        applyLanguage() {
+          const lang = this.isEn() ? 'en' : 'ru';
+          document.documentElement.lang = lang;
+          document.title = this.L('Карманный Ассистент — Суперапп', 'Pocket Assistant — SuperApp');
+
+          const navLabels = {
+            dashboard: this.L('Главная', 'Home'),
+            auto: this.L('Авто', 'Auto'),
+            finance: this.L('Финансы', 'Finance'),
+            home: this.L('Дом', 'Home+'),
+            tools: this.L('Опции', 'Options')
+          };
+          document.querySelectorAll('.bottom-nav .nav-item').forEach((btn) => {
+            const span = btn.querySelector('span');
+            if (span && navLabels[btn.dataset.tab]) {
+              span.textContent = navLabels[btn.dataset.tab];
+            }
+          });
+
+          const pinTitle = document.querySelector('#pin-screen h2');
+          const pinHint = document.getElementById('pin-hint');
+          if (pinTitle) pinTitle.textContent = this.L('Введите ПИН-код', 'Enter PIN Code');
+          if (pinHint) pinHint.textContent = this.L('Защита вашего Карманного Ассистента', 'Your Pocket Assistant is locked');
+
+          const titleEl = document.getElementById('header-screen-title');
+          if (titleEl) titleEl.textContent = this.getScreenTitle(this.currentTab);
+        },
+
+        setLanguage(lang) {
+          this.state.settings.lang = lang === 'en' ? 'en' : 'ru';
+          this.save();
+          this.applyLanguage();
+          this.updatePlanBadge();
+          this.renderCurrentScreen();
+          this.toast(this.L('Язык изменён на русский', 'Language switched to English'), 'success');
+        },
+
+        setCurrency(code) {
+          const allowed = CURRENCIES.map((c) => c.code);
+          if (!allowed.includes(code)) return;
+          this.state.settings.currency = code;
+          this.save();
+          this.renderCurrentScreen();
+          this.toast(this.L(`Основная валюта: ${code}`, `Main currency: ${code}`), 'success');
+        },
+
+        // ===== Темы оформления =====
+        applyTheme() {
+          const theme = this.state.settings.theme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+          const meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#151e32' : '#4f46e5');
+          const icon = document.getElementById('theme-icon');
+          if (icon) icon.setAttribute('data-lucide', theme === 'dark' ? 'sun' : 'moon');
+          this.refreshIcons();
+        },
+
+        toggleTheme() {
+          this.state.settings.theme = this.state.settings.theme === 'dark' ? 'light' : 'dark';
+          this.save();
+          this.applyTheme();
+          if (this.currentTab === 'tools') this.renderSettings();
+        },
+
+        // ===== Тосты и копирование =====
+        toast(message, type = 'success') {
+          const container = document.getElementById('toast-container');
+          const el = document.createElement('div');
+          el.className = `toast ${type}`;
+          el.textContent = message;
+          container.appendChild(el);
+          setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transition = 'opacity 0.2s';
+            setTimeout(() => el.remove(), 220);
+          }, 2600);
+        },
+
+        async copyText(text, label = null) {
+          const lbl = label || this.L('Скопировано', 'Copied');
+          if (!text) {
+            this.toast(this.L('Нечего копировать — поле пустое', 'Nothing to copy — field is empty'), 'warning');
+            return;
+          }
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(text);
+            } else {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              ta.remove();
+            }
+            this.toast(this.L(`${lbl}: скопировано в буфер`, `${lbl}: copied to clipboard`), 'success');
+          } catch (e) {
+            this.toast(this.L('Не удалось скопировать автоматически', 'Could not copy automatically'), 'warning');
+          }
+        },
+
+        // ===== Модальные шторки =====
+        openModal(html) {
+          const content = document.getElementById('modal-content');
+          const backdrop = document.getElementById('modal-backdrop');
+          content.innerHTML = html;
+          backdrop.classList.add('open');
+          this.refreshIcons();
+        },
+
+        closeModal() {
+          document.getElementById('modal-backdrop').classList.remove('open');
+        },
+
+        // ===== Быстрое добавление (+) =====
+        openQuickAdd() {
+          const activeProvider = this.quickAddProviders[this.currentTab];
+          if (typeof activeProvider === 'function' && this.currentTab !== 'dashboard') {
+            activeProvider();
+            return;
+          }
+          const actions = [
+            { tab: 'auto', icon: 'wrench', title: this.L('Запись ТО / замену детали', 'Service / Part Record'), sub: this.L('В бортовой журнал авто', 'Add to Auto Logbook') },
+            { tab: 'finance', icon: 'credit-card', title: this.L('Подписку или автоплатёж', 'Subscription / Autopay'), sub: this.L('В трекер расходов', 'Add to Finance tracker') },
+            { tab: 'home', icon: 'refrigerator', title: this.L('Продукт / лекарство', 'Food / Medicine Item'), sub: this.L('Контроль срока годности', 'Add to Expiry tracker') },
+            { tab: 'home', icon: 'check-square', title: this.L('Новый чек-лист сборов', 'New Packing Checklist'), sub: this.L('Свои списки дел', 'Custom checklist') }
+          ];
+          this.openModal(`
+            <div class="row-between" style="margin-bottom:14px;">
+              <h3 style="margin:0;font-size:18px;">${this.L('Быстрое добавление', 'Quick Add')}</h3>
+              <button class="btn-ghost" onclick="App.closeModal()">${this.L('Закрыть', 'Close')}</button>
+            </div>
+            ${actions.map((a, idx) => `
+              <div class="list-item row-between" style="cursor:pointer;" onclick="App.triggerQuickAction('${a.tab}', ${idx})">
+                <div class="row-gap">
+                  <div class="brand-dot" style="width:40px;height:40px;"><i data-lucide="${a.icon}" width="18"></i></div>
+                  <div>
+                    <div class="bold">${a.title}</div>
+                    <div class="xs muted">${a.sub}</div>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" width="18" class="muted"></i>
+              </div>
+            `).join('')}
+          `);
+        },
+
+        triggerQuickAction(tab, actionIndex) {
+          this.closeModal();
+          this.navigate(tab);
+          setTimeout(() => {
+            if (typeof this.quickAddProviders[tab] === 'function') {
+              this.quickAddProviders[tab](actionIndex);
+            }
+          }, 120);
+        },
+
+        // ===== Freemium (Free vs Pro) =====
+        isPro() {
+          return Boolean(this.state.settings.isPro);
+        },
+
+        checkLimit(currentCount, freeLimit, featureTitle) {
+          if (this.isPro() || currentCount < freeLimit) return true;
+          this.openProModal(featureTitle, freeLimit);
+          return false;
+        },
+
+        updatePlanBadge() {
+          const btn = document.getElementById('header-plan-btn');
+          if (!btn) return;
+          if (this.isPro()) {
+            btn.className = 'plan-pill pro';
+            btn.innerHTML = '<i data-lucide="crown" width="12" height="12"></i> PRO';
+          } else {
+            btn.className = 'plan-pill free';
+            btn.textContent = 'FREE';
+          }
+          this.refreshIcons();
+        },
+
+        openProModal(blockedFeature = '', limit = null) {
+          const isPro = this.isPro();
+          const notice = blockedFeature
+            ? `<div class="list-item" style="border-color:var(--warning);background:var(--warning-soft);margin-bottom:14px;">
+                 <div class="bold small" style="color:var(--warning);">${this.L('Достигнут лимит тарифа Free', 'Free plan limit reached')}</div>
+                 <div class="xs" style="margin-top:4px;">${this.L(
+                   `В бесплатной версии доступно до ${limit} записей для «${this.esc(blockedFeature)}». Перейдите на Pro, чтобы снять ограничения.`,
+                   `Free plan allows up to ${limit} items for "${this.esc(blockedFeature)}". Upgrade to Pro to unlock unlimited entries.`
+                 )}</div>
+               </div>`
+            : '';
+
+          this.openModal(`
+            <div style="text-align:center;margin-bottom:14px;">
+              <div style="width:58px;height:58px;border-radius:18px;background:var(--pro-grad);color:#fff;display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 8px 20px rgba(245,158,11,0.35);">
+                <i data-lucide="crown" width="28" height="28"></i>
+              </div>
+              <h2 style="margin:0 0 6px;font-size:21px;">${this.L('Карманный Ассистент PRO', 'Pocket Assistant PRO')}</h2>
+              <p class="muted small" style="margin:0;">${this.L('Полная свобода без лимитов и ограничений', 'Full freedom with no limits')}</p>
+            </div>
+
+            ${notice}
+
+            <div class="list-item">
+              <div class="row-gap" style="margin-bottom:8px;"><i data-lucide="check-circle-2" width="18" style="color:var(--success);"></i><span><b>${this.L('Безлимит в гараже:', 'Unlimited garage:')}</b> ${this.L('добавляйте несколько автомобилей', 'add multiple vehicles')}</span></div>
+              <div class="row-gap" style="margin-bottom:8px;"><i data-lucide="check-circle-2" width="18" style="color:var(--success);"></i><span><b>${this.L('Безлимитные списки:', 'Unlimited lists:')}</b> ${this.L('ТО, подписки, продукты и редкие дела', 'service logs, subscriptions, expiry & tasks')}</span></div>
+              <div class="row-gap" style="margin-bottom:8px;"><i data-lucide="check-circle-2" width="18" style="color:var(--success);"></i><span><b>${this.L('Свои чек-листы:', 'Custom checklists:')}</b> ${this.L('создавайте неограниченное число наборов', 'create unlimited custom checklists')}</span></div>
+              <div class="row-gap"><i data-lucide="check-circle-2" width="18" style="color:var(--success);"></i><span><b>${this.L('Отчёты и бэкап:', 'Reports & backup:')}</b> ${this.L('полный экспорт истории', 'full history export')}</span></div>
+            </div>
+
+            ${isPro ? `
+              <div class="badge badge-success" style="width:100%;justify-content:center;padding:10px;margin:12px 0;">
+                ${this.L('У вас уже активирован Pro-доступ!', 'Your Pro access is active!')}
+              </div>
+              <button class="btn btn-secondary btn-block" onclick="App.toggleProDemo(false)">${this.L('Вернуться на тариф Free (для теста)', 'Switch back to Free (for testing)')}</button>
+            ` : `
+              <button class="btn btn-pro btn-block" style="margin-top:12px;" onclick="App.toggleProDemo(true)">
+                <i data-lucide="sparkles" width="18"></i> ${this.L('Активировать демо-доступ Pro', 'Activate Pro Demo Access')}
+              </button>
+              <button class="btn btn-ghost btn-block" style="margin-top:6px;" onclick="App.closeModal()">${this.L('Остаться на Free', 'Stay on Free')}</button>
+            `}
+          `);
+        },
+
+        toggleProDemo(enable) {
+          this.state.settings.isPro = enable;
+          this.state.settings.proActivatedAt = enable ? new Date().toISOString() : null;
+          this.save();
+          this.updatePlanBadge();
+          this.closeModal();
+          this.renderCurrentScreen();
+          this.toast(
+            enable ? this.L('Демо-доступ PRO успешно активирован!', 'PRO Demo Access activated!') : this.L('Включён базовый тариф FREE', 'Switched to FREE plan'),
+            enable ? 'success' : 'warning'
+          );
+        },
+
+        // ===== ПИН-код =====
+        showPinScreen() {
+          this.pinBuffer = '';
+          this.renderPinDots();
+          document.getElementById('pin-screen').classList.add('open');
+        },
+
+        pinPress(digit) {
+          if (this.pinBuffer.length >= 4) return;
+          this.pinBuffer += digit;
+          this.renderPinDots();
+          if (this.pinBuffer.length === 4) {
+            if (this.pinBuffer === this.state.settings.pinCode) {
+              setTimeout(() => {
+                document.getElementById('pin-screen').classList.remove('open');
+                this.pinBuffer = '';
+                this.renderPinDots();
+              }, 120);
+            } else {
+              const dots = document.getElementById('pin-dots');
+              dots.querySelectorAll('.pin-dot').forEach((d) => d.classList.add('error'));
+              dots.classList.add('shake');
+              setTimeout(() => {
+                dots.classList.remove('shake');
+                this.pinBuffer = '';
+                this.renderPinDots();
+              }, 450);
+            }
+          }
+        },
+
+        pinBackspace() {
+          this.pinBuffer = this.pinBuffer.slice(0, -1);
+          this.renderPinDots();
+        },
+
+        pinClear() {
+          this.pinBuffer = '';
+          this.renderPinDots();
+        },
+
+        renderPinDots() {
+          const dots = document.querySelectorAll('#pin-dots .pin-dot');
+          dots.forEach((dot, i) => {
+            dot.classList.remove('error');
+            dot.classList.toggle('filled', i < this.pinBuffer.length);
+          });
+        },
+
+        openPinSetupModal() {
+          const enabled = this.state.settings.pinEnabled;
+          this.openModal(`
+            <h3 style="margin:0 0 8px;">${this.L('ПИН-код на вход', 'PIN Lock')}</h3>
+            <p class="muted small" style="margin:0 0 14px;">${this.L('Запрашивает 4 цифры при каждом открытии приложения.', 'Requires 4 digits every time you open the app.')}</p>
+            <div class="form-group">
+              <label class="form-label">${this.L('Новый 4-значный ПИН-код', 'New 4-digit PIN')}</label>
+              <input id="pin-new-input" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="${this.L('Например: 2580', 'Example: 2580')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">${this.L('Повторите ПИН-код', 'Confirm PIN')}</label>
+              <input id="pin-confirm-input" class="input" type="password" inputmode="numeric" maxlength="4" placeholder="${this.L('Повторите 4 цифры', 'Repeat 4 digits')}" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="App.savePinCode()">${this.L('Сохранить ПИН-код', 'Save PIN')}</button>
+            ${enabled ? `<button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="App.disablePinCode()">${this.L('Отключить ПИН-код', 'Disable PIN')}</button>` : ''}
+          `);
+        },
+
+        savePinCode() {
+          const p1 = (document.getElementById('pin-new-input').value || '').trim();
+          const p2 = (document.getElementById('pin-confirm-input').value || '').trim();
+          if (!/^\d{4}$/.test(p1)) {
+            this.toast(this.L('ПИН-код должен состоять ровно из 4 цифр', 'PIN must be exactly 4 digits'), 'warning');
+            return;
+          }
+          if (p1 !== p2) {
+            this.toast(this.L('ПИН-коды не совпадают', 'PIN codes do not match'), 'danger');
+            return;
+          }
+          this.state.settings.pinCode = p1;
+          this.state.settings.pinEnabled = true;
+          this.save();
+          this.closeModal();
+          this.renderSettings();
+          this.toast(this.L('ПИН-код включён и сохранён', 'PIN lock enabled and saved'), 'success');
+        },
+
+        disablePinCode() {
+          this.state.settings.pinEnabled = false;
+          this.state.settings.pinCode = '';
+          this.save();
+          this.closeModal();
+          this.renderSettings();
+          this.toast(this.L('Защита по ПИН-коду отключена', 'PIN lock disabled'), 'warning');
+        },
+
+        // ===== Экспорт / Импорт JSON и сброс =====
+        exportJSON() {
+          const payload = {
+            app: 'PocketAssistantPWA',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            data: this.state
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `pocket-assistant-backup-${this.todayStr()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          this.toast(this.L('Резервная копия JSON скачана', 'JSON backup downloaded'), 'success');
+        },
+
+        triggerImportJSON() {
+          const input = document.getElementById('json-import-input');
+          input.value = '';
+          input.click();
+        },
+
+        handleImportFile(event) {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const parsed = JSON.parse(e.target.result);
+              const incoming = parsed && parsed.data ? parsed.data : parsed;
+              if (!incoming || typeof incoming !== 'object' || !incoming.settings) {
+                throw new Error('Invalid format');
+              }
+              this.state = deepMerge(createDefaultState(), incoming);
+              this.save();
+              this.applyTheme();
+              this.applyLanguage();
+              this.updatePlanBadge();
+              this.renderCurrentScreen();
+              this.toast(this.L('Данные успешно восстановлены из JSON', 'Data successfully restored from JSON'), 'success');
+            } catch (err) {
+              this.toast(this.L('Ошибка импорта: выберите корректный JSON-бэкап', 'Import error: invalid JSON backup file'), 'danger');
+            }
+          };
+          reader.readAsText(file);
+        },
+
+        confirmResetAll() {
+          this.openModal(`
+            <h3 style="margin:0 0 8px;color:var(--danger);">${this.L('Сбросить все данные?', 'Reset all data?')}</h3>
+            <p class="muted small" style="margin:0 0 16px;">${this.L(
+              'Все записи авто, подписки, продукты, чек-листы и настройки будут удалены без возможности восстановления.',
+              'All auto logs, subscriptions, expiry items, checklists, and settings will be permanently deleted.'
+            )}</p>
+            <div class="grid-2">
+              <button class="btn btn-secondary" onclick="App.closeModal()">${this.L('Отмена', 'Cancel')}</button>
+              <button class="btn btn-danger" onclick="App.resetAllData()">${this.L('Да, очистить', 'Yes, reset')}</button>
+            </div>
+          `);
+        },
+
+        resetAllData() {
+          localStorage.removeItem(STORAGE_KEY);
+          this.state = createDefaultState();
+          this.save();
+          this.applyTheme();
+          this.applyLanguage();
+          this.updatePlanBadge();
+          this.closeModal();
+          this.renderCurrentScreen();
+          this.toast(this.L('Все данные сброшены до заводских', 'All data reset to defaults'), 'warning');
+        },
+
+        // ===== Настройки приложения =====
+        renderSettings() {
+          const root = document.getElementById('settings-root');
+          if (!root) return;
+          const s = this.state.settings;
+
+          root.innerHTML = `
+            <div class="section-label">${this.L('Настройки и безопасность', 'Settings & Security')}</div>
+
+            <div class="card">
+              <div class="row-between" style="margin-bottom:14px;">
+                <div>
+                  <div class="bold">${this.L('Тарифный план', 'Subscription Plan')}</div>
+                  <div class="xs muted">${s.isPro ? this.L('Активен PRO-доступ без лимитов', 'PRO access active — unlimited') : this.L('Базовый FREE (лимит до 3 записей)', 'Basic FREE (up to 3 entries)')}</div>
+                </div>
+                <button class="btn btn-sm ${s.isPro ? 'btn-pro' : 'btn-primary'}" onclick="App.openProModal()">
+                  ${s.isPro ? this.L('PRO активен', 'PRO Active') : this.L('Перейти на PRO', 'Upgrade to PRO')}
+                </button>
+              </div>
+
+              <div class="form-group" style="padding-top:12px;border-top:1px solid var(--border);">
+                <label class="form-label">${this.L('Язык интерфейса / Language', 'Interface Language')}</label>
+                <select class="select" onchange="App.setLanguage(this.value)">
+                  <option value="ru" ${s.lang === 'ru' ? 'selected' : ''}>🇷🇺 Русский</option>
+                  <option value="en" ${s.lang === 'en' ? 'selected' : ''}>🇬🇧 English</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">${this.L('Основная валюта', 'Main Currency')}</label>
+                <select class="select" onchange="App.setCurrency(this.value)">
+                  ${CURRENCIES.map((c) => `<option value="${c.code}" ${s.currency === c.code ? 'selected' : ''}>${this.isEn() ? c.en : c.ru}</option>`).join('')}
+                </select>
+              </div>
+
+              <div class="row-between" style="padding-top:12px;border-top:1px solid var(--border);margin-bottom:14px;">
+                <div>
+                  <div class="bold">${this.L('Тёмная тема', 'Dark Theme')}</div>
+                  <div class="xs muted">${this.L('Комфортный режим для глаз', 'Eye-friendly dark mode')}</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" ${s.theme === 'dark' ? 'checked' : ''} onchange="App.toggleTheme()" />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+
+              <div class="row-between" style="padding-top:12px;border-top:1px solid var(--border);">
+                <div>
+                  <div class="bold">${this.L('Вход по ПИН-коду', 'PIN Lock')}</div>
+                  <div class="xs muted">${s.pinEnabled ? this.L('Включён (4 цифры)', 'Enabled (4 digits)') : this.L('Выключен', 'Disabled')}</div>
+                </div>
+                <button class="btn btn-sm btn-secondary" onclick="App.openPinSetupModal()">
+                  ${s.pinEnabled ? this.L('Изменить', 'Change') : this.L('Включить', 'Enable')}
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="database" width="18"></i> ${this.L('Резервное копирование', 'Backup & Restore')}</h3>
+              </div>
+              <p class="xs muted" style="margin:0 0 12px;">
+                ${this.L(
+                  'Все данные хранятся локально на вашем устройстве. Делайте резервную копию перед переносом на другой телефон.',
+                  'All data is stored locally on your device. Export a backup before switching phones.'
+                )}
+              </p>
+              <div class="grid-2">
+                <button class="btn btn-secondary" onclick="App.exportJSON()">
+                  <i data-lucide="download" width="16"></i> ${this.L('Экспорт JSON', 'Export JSON')}
+                </button>
+                <button class="btn btn-secondary" onclick="App.triggerImportJSON()">
+                  <i data-lucide="upload" width="16"></i> ${this.L('Импорт JSON', 'Import JSON')}
+                </button>
+              </div>
+              <button class="btn btn-danger btn-block" style="margin-top:10px;" onclick="App.confirmResetAll()">
+                <i data-lucide="trash-2" width="16"></i> ${this.L('Сбросить все данные', 'Reset All Data')}
+              </button>
+            </div>
+          `;
+        }
+      };
+
+      window.App = App;
+      document.addEventListener('DOMContentLoaded', () => App.init());
+    })();
+  </script>
+  
+  <!-- ========================================================= -->
+  <!-- МОДУЛЬ 2: АВТО                                            -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const CATEGORIES = [
+        { ru: 'Масло ДВС', en: 'Engine Oil' },
+        { ru: 'Масляный фильтр', en: 'Oil Filter' },
+        { ru: 'Воздушный фильтр', en: 'Air Filter' },
+        { ru: 'Салонный фильтр', en: 'Cabin Filter' },
+        { ru: 'Топливный фильтр', en: 'Fuel Filter' },
+        { ru: 'Свечи зажигания', en: 'Spark Plugs' },
+        { ru: 'Тормозные колодки', en: 'Brake Pads' },
+        { ru: 'Жидкости (антифриз/АКПП/торм.)', en: 'Fluids (Coolant/ATF/Brake)' },
+        { ru: 'Шины / развал-схождение', en: 'Tires / Wheel Alignment' },
+        { ru: 'Прочие работы и запчасти', en: 'Other Parts & Service' }
+      ];
+
+      function catLabel(val) {
+        const found = CATEGORIES.find((c) => c.ru === val || c.en === val);
+        return found ? App.L(found.ru, found.en) : val;
+      }
+
+      function addMonths(dateStr, months) {
+        const parts = (dateStr || App.todayStr()).split('-').map(Number);
+        const y = parts[0], m = parts[1], d = parts[2];
+        const dt = new Date(y, m - 1 + Number(months), 1);
+        const lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+        dt.setDate(Math.min(d, lastDay));
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      const AutoModule = {
+        subTab: 'journal',
+        filterCat: 'all',
+
+        getActiveCar() {
+          const auto = App.state.auto;
+          let car = auto.cars.find((c) => c.id === auto.activeCarId);
+          if (!car && auto.cars.length > 0) {
+            car = auto.cars[0];
+            auto.activeCarId = car.id;
+            App.save();
+          }
+          return car;
+        },
+
+        getCarLogs(carId) {
+          return App.state.auto.logs
+            .filter((l) => l.carId === carId)
+            .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.mileageAtService || 0) - (a.mileageAtService || 0));
+        },
+
+        calcLogStatus(log, currentMileage) {
+          if (!log.trackNext) {
+            return { tracked: false, level: 'muted', kmLeft: null, daysLeft: null, nextMileage: null, nextDate: null };
+          }
+          const hasKm = Number(log.intervalKm) > 0;
+          const hasMo = Number(log.intervalMonths) > 0;
+          if (!hasKm && !hasMo) {
+            return { tracked: false, level: 'muted', kmLeft: null, daysLeft: null, nextMileage: null, nextDate: null };
+          }
+
+          let kmLeft = null;
+          let nextMileage = null;
+          if (hasKm) {
+            nextMileage = (Number(log.mileageAtService) || 0) + Number(log.intervalKm);
+            kmLeft = nextMileage - (Number(currentMileage) || 0);
+          }
+
+          let daysLeft = null;
+          let nextDate = null;
+          if (hasMo && log.date) {
+            nextDate = addMonths(log.date, Number(log.intervalMonths));
+            daysLeft = App.daysDiff(nextDate);
+          }
+
+          let level = 'success';
+          if ((kmLeft !== null && kmLeft < 0) || (daysLeft !== null && daysLeft < 0)) {
+            level = 'danger';
+          } else if ((kmLeft !== null && kmLeft <= 500) || (daysLeft !== null && daysLeft <= 7)) {
+            level = 'warning';
+          }
+
+          return { tracked: true, level, kmLeft, daysLeft, nextMileage, nextDate };
+        },
+
+        getSummary() {
+          const car = this.getActiveCar();
+          if (!car) return { carName: App.L('Нет авто', 'No car'), mileage: 0, totalSpent: 0 };
+          const logs = this.getCarLogs(car.id);
+          const totalSpent = logs.reduce((sum, l) => sum + (Number(l.partPrice) || 0) + (Number(l.workPrice) || 0), 0);
+          return {
+            carName: car.name,
+            mileage: Number(car.mileage) || 0,
+            totalSpent
+          };
+        },
+
+        getUrgentAlerts() {
+          const alerts = [];
+          const kmUnit = App.L('км', 'km');
+          const dUnit = App.L('дн.', 'd.');
+          App.state.auto.cars.forEach((car) => {
+            const logs = this.getCarLogs(car.id);
+            logs.forEach((log) => {
+              const st = this.calcLogStatus(log, car.mileage);
+              if (!st.tracked) return;
+              if ((st.kmLeft !== null && st.kmLeft < 500) || (st.daysLeft !== null && st.daysLeft < 7)) {
+                const parts = [];
+                if (st.kmLeft !== null) {
+                  parts.push(st.kmLeft < 0
+                    ? App.L(`просрочено на ${App.fmtNum(Math.abs(st.kmLeft))} ${kmUnit}`, `overdue by ${App.fmtNum(Math.abs(st.kmLeft))} ${kmUnit}`)
+                    : App.L(`осталось ${App.fmtNum(st.kmLeft)} ${kmUnit}`, `${App.fmtNum(st.kmLeft)} ${kmUnit} left`));
+                }
+                if (st.daysLeft !== null) {
+                  parts.push(st.daysLeft < 0
+                    ? App.L(`просрочено на ${Math.abs(st.daysLeft)} ${dUnit}`, `overdue by ${Math.abs(st.daysLeft)} ${dUnit}`)
+                    : App.L(`через ${st.daysLeft} ${dUnit}`, `in ${st.daysLeft} ${dUnit}`));
+                }
+                alerts.push({
+                  level: st.level,
+                  title: `${log.title} (${car.name})`,
+                  detail: parts.join(' • '),
+                  tab: 'auto'
+                });
+              }
+            });
+          });
+          return alerts;
+        },
+
+        selectCar(carId) {
+          App.state.auto.activeCarId = carId;
+          App.save();
+          this.render();
+        },
+
+        switchSubTab(tab) {
+          this.subTab = tab;
+          this.render();
+        },
+
+        openMileageModal() {
+          const car = this.getActiveCar();
+          if (!car) return;
+          const kmUnit = App.L('км', 'km');
+          App.openModal(`
+            <h3 style="margin:0 0 12px;">${App.L('Обновить пробег', 'Update Mileage')}</h3>
+            <p class="muted small" style="margin:0 0 12px;">${App.L('Автомобиль:', 'Vehicle:')} <b>${App.esc(car.name)}</b></p>
+            <div class="form-group">
+              <label class="form-label">${App.L('Текущий пробег на одометре (км)', 'Current odometer reading (km)')}</label>
+              <input id="auto-new-mileage" class="input" type="number" inputmode="numeric" value="${Number(car.mileage) || 0}" />
+            </div>
+            <div class="grid-3" style="margin-bottom:14px;">
+              <button class="btn btn-secondary btn-sm" onclick="AutoModule.bumpMileageInput(100)">+100 ${kmUnit}</button>
+              <button class="btn btn-secondary btn-sm" onclick="AutoModule.bumpMileageInput(500)">+500 ${kmUnit}</button>
+              <button class="btn btn-secondary btn-sm" onclick="AutoModule.bumpMileageInput(1000)">+${App.fmtNum(1000)} ${kmUnit}</button>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="AutoModule.saveMileage()">${App.L('Сохранить пробег', 'Save Mileage')}</button>
+          `);
+        },
+
+        bumpMileageInput(delta) {
+          const inp = document.getElementById('auto-new-mileage');
+          if (inp) inp.value = Math.max(0, (Number(inp.value) || 0) + delta);
+        },
+
+        saveMileage() {
+          const car = this.getActiveCar();
+          const val = Number(document.getElementById('auto-new-mileage').value);
+          if (isNaN(val) || val < 0) {
+            App.toast(App.L('Введите корректный пробег', 'Enter a valid mileage'), 'warning');
+            return;
+          }
+          car.mileage = Math.round(val);
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L(`Пробег обновлён: ${App.fmtNum(car.mileage)} км`, `Mileage updated: ${App.fmtNum(car.mileage)} km`), 'success');
+        },
+
+        openCarModal(carId = null) {
+          const isNew = !carId;
+          if (isNew && !App.checkLimit(App.state.auto.cars.length, 1, App.L('Гараж: несколько автомобилей', 'Garage: multiple vehicles'))) {
+            return;
+          }
+          const car = isNew
+            ? { id: '', name: '', plate: '', vin: '', insurance: '', mileage: 0, contacts: { tow: '', master: '', emergency: '112' } }
+            : App.state.auto.cars.find((c) => c.id === carId);
+          if (!car) return;
+
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${isNew ? App.L('Добавить автомобиль', 'Add Vehicle') : App.L('Редактировать паспорт авто', 'Edit Vehicle Passport')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Марка и модель *', 'Make & Model *')}</label>
+              <input id="car-name" class="input" value="${App.esc(car.name)}" placeholder="${App.L('Например: Kia Rio 1.6', 'e.g. Toyota Camry 2.5')}" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Госномер', 'License Plate')}</label>
+                <input id="car-plate" class="input" value="${App.esc(car.plate)}" placeholder="А123ВС777" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Текущий пробег (км)', 'Mileage (km)')}</label>
+                <input id="car-mileage" class="input" type="number" inputmode="numeric" value="${Number(car.mileage) || 0}" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">VIN</label>
+              <input id="car-vin" class="input" value="${App.esc(car.vin)}" placeholder="${App.L('17 символов VIN', '17-character VIN')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Номер полиса страховки', 'Insurance Policy #')}</label>
+              <input id="car-ins" class="input" value="${App.esc(car.insurance)}" placeholder="ХХХ 0123456789" />
+            </div>
+            <div class="section-label" style="margin-top:10px;">${App.L('Быстрые контакты', 'Quick Contacts')}</div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Эвакуатор', 'Tow Truck')}</label>
+                <input id="car-tow" class="input" type="tel" value="${App.esc(car.contacts?.tow || '')}" placeholder="+..." />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Свой мастер / СТО', 'Mechanic / Garage')}</label>
+                <input id="car-master" class="input" type="tel" value="${App.esc(car.contacts?.master || '')}" placeholder="+..." />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Экстренные службы', 'Emergency')}</label>
+              <input id="car-emerg" class="input" type="tel" value="${App.esc(car.contacts?.emergency || '112')}" placeholder="112" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="AutoModule.saveCar('${carId || ''}')">${App.L('Сохранить', 'Save')}</button>
+            ${!isNew && App.state.auto.cars.length > 1 ? `
+              <button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="AutoModule.deleteCar('${car.id}')">${App.L('Удалить автомобиль', 'Delete Vehicle')}</button>
+            ` : ''}
+          `);
+        },
+
+        saveCar(carId) {
+          const name = (document.getElementById('car-name').value || '').trim();
+          if (!name) {
+            App.toast(App.L('Укажите марку и модель авто', 'Enter vehicle make and model'), 'warning');
+            return;
+          }
+          const data = {
+            name,
+            plate: (document.getElementById('car-plate').value || '').trim().toUpperCase(),
+            mileage: Math.max(0, Math.round(Number(document.getElementById('car-mileage').value) || 0)),
+            vin: (document.getElementById('car-vin').value || '').trim().toUpperCase(),
+            insurance: (document.getElementById('car-ins').value || '').trim(),
+            contacts: {
+              tow: (document.getElementById('car-tow').value || '').trim(),
+              master: (document.getElementById('car-master').value || '').trim(),
+              emergency: (document.getElementById('car-emerg').value || '112').trim()
+            }
+          };
+
+          if (carId) {
+            const idx = App.state.auto.cars.findIndex((c) => c.id === carId);
+            if (idx !== -1) App.state.auto.cars[idx] = { ...App.state.auto.cars[idx], ...data };
+          } else {
+            const newCar = { id: 'car_' + App.uid(), ...data };
+            App.state.auto.cars.push(newCar);
+            App.state.auto.activeCarId = newCar.id;
+          }
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Данные автомобиля сохранены', 'Vehicle saved'), 'success');
+        },
+
+        deleteCar(carId) {
+          if (App.state.auto.cars.length <= 1) return;
+          App.state.auto.cars = App.state.auto.cars.filter((c) => c.id !== carId);
+          App.state.auto.logs = App.state.auto.logs.filter((l) => l.carId !== carId);
+          App.state.auto.activeCarId = App.state.auto.cars[0].id;
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Автомобиль удалён из гаража', 'Vehicle removed from garage'), 'warning');
+        },
+
+        openLogModal(logId = null) {
+          const car = this.getActiveCar();
+          if (!car) return;
+          const isNew = !logId;
+          const carLogs = this.getCarLogs(car.id);
+
+          if (isNew && !App.checkLimit(carLogs.length, 3, App.L('Записи журнала ТО', 'Service log records'))) {
+            return;
+          }
+
+          const log = isNew
+            ? {
+                id: '',
+                carId: car.id,
+                category: CATEGORIES[0].ru,
+                title: App.L('Замена масла ДВС', 'Engine Oil Change'),
+                partNumber: '',
+                partPrice: '',
+                workPrice: '',
+                date: App.todayStr(),
+                mileageAtService: car.mileage,
+                intervalKm: 10000,
+                intervalMonths: 12,
+                trackNext: true,
+                notes: ''
+              }
+            : App.state.auto.logs.find((l) => l.id === logId);
+
+          if (!log) return;
+          const cur = App.state.settings.currency || '₽';
+
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${isNew ? App.L('Новая запись ТО / ремонта', 'New Service Record') : App.L('Редактировать запись', 'Edit Record')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Категория', 'Category')}</label>
+              <select id="log-cat" class="select" onchange="AutoModule.onCategoryChange(this.value)">
+                ${CATEGORIES.map((c) => {
+                  const sel = log.category === c.ru || log.category === c.en ? 'selected' : '';
+                  return `<option value="${App.esc(c.ru)}" ${sel}>${App.esc(App.L(c.ru, c.en))}</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Название работы или детали *', 'Work or Part Name *')}</label>
+              <input id="log-title" class="input" value="${App.esc(log.title)}" placeholder="${App.L('Например: Масло 5W-40', 'e.g. Synthetic Oil 5W-40')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Артикул запчасти (для быстрого заказа)', 'Part Number (OEM)')}</label>
+              <input id="log-partnum" class="input" value="${App.esc(log.partNumber)}" placeholder="550046361 / OC 90" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Цена детали', 'Part Cost')} (${App.esc(cur)})</label>
+                <input id="log-partprice" class="input" type="number" inputmode="decimal" value="${log.partPrice}" placeholder="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Цена работы', 'Labor Cost')} (${App.esc(cur)})</label>
+                <input id="log-workprice" class="input" type="number" inputmode="decimal" value="${log.workPrice}" placeholder="0" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Дата замены', 'Service Date')}</label>
+                <input id="log-date" class="input" type="date" value="${App.esc(log.date)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Пробег при замене (км)', 'Mileage at Service (km)')}</label>
+                <input id="log-mileage" class="input" type="number" inputmode="numeric" value="${Number(log.mileageAtService) || 0}" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Интервал (через км)', 'Interval (km)')}</label>
+                <input id="log-int-km" class="input" type="number" inputmode="numeric" value="${log.intervalKm || ''}" placeholder="10000" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Интервал (через мес.)', 'Interval (months)')}</label>
+                <input id="log-int-mo" class="input" type="number" inputmode="numeric" value="${log.intervalMonths || ''}" placeholder="12" />
+              </div>
+            </div>
+            <div class="row-between list-item" style="margin-bottom:12px;">
+              <div>
+                <div class="bold small">${App.L('Отслеживать ресурс до замены', 'Track replacement countdown')}</div>
+                <div class="xs muted">${App.L('Показывать остаток км/дней и предупреждения', 'Show remaining km/days and alerts')}</div>
+              </div>
+              <label class="switch">
+                <input id="log-track" type="checkbox" ${log.trackNext ? 'checked' : ''} />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Примечание', 'Notes')}</label>
+              <textarea id="log-notes" class="textarea" placeholder="${App.L('Мастер, СТО, бренд, нюансы...', 'Garage, brand, notes...')}">${App.esc(log.notes || '')}</textarea>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="AutoModule.saveLog('${logId || ''}')">${App.L('Сохранить запись', 'Save Record')}</button>
+            ${!isNew ? `<button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="AutoModule.deleteLog('${log.id}')">${App.L('Удалить запись', 'Delete Record')}</button>` : ''}
+          `);
+        },
+
+        onCategoryChange(val) {
+          const titleInp = document.getElementById('log-title');
+          if (!titleInp) return;
+          const label = catLabel(val);
+          if (!titleInp.value.trim() || titleInp.value.startsWith('Замена') || titleInp.value.startsWith('Replace')) {
+            titleInp.value = App.L(`Замена: ${label}`, `Replace: ${label}`);
+          }
+        },
+
+        saveLog(logId) {
+          const car = this.getActiveCar();
+          const title = (document.getElementById('log-title').value || '').trim();
+          if (!title) {
+            App.toast(App.L('Введите название работы или детали', 'Enter work or part name'), 'warning');
+            return;
+          }
+
+          const mileageAtService = Math.max(0, Math.round(Number(document.getElementById('log-mileage').value) || 0));
+          const record = {
+            carId: car.id,
+            category: document.getElementById('log-cat').value,
+            title,
+            partNumber: (document.getElementById('log-partnum').value || '').trim(),
+            partPrice: Math.max(0, Number(document.getElementById('log-partprice').value) || 0),
+            workPrice: Math.max(0, Number(document.getElementById('log-workprice').value) || 0),
+            date: document.getElementById('log-date').value || App.todayStr(),
+            mileageAtService,
+            intervalKm: Math.max(0, Math.round(Number(document.getElementById('log-int-km').value) || 0)),
+            intervalMonths: Math.max(0, Math.round(Number(document.getElementById('log-int-mo').value) || 0)),
+            trackNext: document.getElementById('log-track').checked,
+            notes: (document.getElementById('log-notes').value || '').trim()
+          };
+
+          if (mileageAtService > (Number(car.mileage) || 0)) {
+            car.mileage = mileageAtService;
+          }
+
+          if (logId) {
+            const idx = App.state.auto.logs.findIndex((l) => l.id === logId);
+            if (idx !== -1) App.state.auto.logs[idx] = { ...App.state.auto.logs[idx], ...record };
+          } else {
+            App.state.auto.logs.push({ id: 'log_' + App.uid(), ...record });
+          }
+
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Запись ТО сохранена', 'Service record saved'), 'success');
+        },
+
+        deleteLog(logId) {
+          App.state.auto.logs = App.state.auto.logs.filter((l) => l.id !== logId);
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Запись удалена', 'Record deleted'), 'warning');
+        },
+
+        toggleTrack(logId) {
+          const log = App.state.auto.logs.find((l) => l.id === logId);
+          if (!log) return;
+          log.trackNext = !log.trackNext;
+          App.save();
+          this.render();
+        },
+
+        openBuyerReport() {
+          const car = this.getActiveCar();
+          if (!car) return;
+          const logs = this.getCarLogs(car.id);
+          const totalParts = logs.reduce((s, l) => s + (Number(l.partPrice) || 0), 0);
+          const totalWork = logs.reduce((s, l) => s + (Number(l.workPrice) || 0), 0);
+          const cur = App.state.settings.currency || '₽';
+          const kmUnit = App.L('км', 'km');
+
+          const lines = [
+            '========================================',
+            App.L('СЕРВИСНАЯ КНИЖКА / ОТЧЁТ ОБ ОБСЛУЖИВАНИИ', 'VEHICLE SERVICE HISTORY REPORT'),
+            '========================================',
+            `${App.L('Автомобиль', 'Vehicle')}: ${car.name}`,
+            car.plate ? `${App.L('Госномер', 'Plate')}: ${car.plate}` : null,
+            car.vin ? `VIN: ${car.vin}` : null,
+            `${App.L('Текущий пробег', 'Current Mileage')}: ${App.fmtNum(car.mileage)} ${kmUnit}`,
+            `${App.L('Всего записей ТО', 'Total Records')}: ${logs.length}`,
+            `${App.L('Общие вложения', 'Total Spent')}: ${App.fmtNum(totalParts + totalWork)} ${cur} (${App.L('запчасти', 'parts')}: ${App.fmtNum(totalParts)} ${cur}, ${App.L('работы', 'labor')}: ${App.fmtNum(totalWork)} ${cur})`,
+            `${App.L('Дата отчёта', 'Report Date')}: ${App.todayStr()}`,
+            '',
+            App.L('--- ИСТОРИЯ РАБОТ И ЗАМЕН ---', '--- SERVICE & PARTS HISTORY ---'),
+            ''
+          ].filter((x) => x !== null);
+
+          if (logs.length === 0) {
+            lines.push(App.L('Записи об обслуживании пока отсутствуют.', 'No service records yet.'));
+          } else {
+            logs.forEach((l, i) => {
+              const cost = (Number(l.partPrice) || 0) + (Number(l.workPrice) || 0);
+              lines.push(`${i + 1}. [${l.date}] ${App.fmtNum(l.mileageAtService)} ${kmUnit} — ${l.title}`);
+              lines.push(`   ${App.L('Категория', 'Category')}: ${catLabel(l.category)}${l.partNumber ? ` | ${App.L('Артикул', 'Part #')}: ${l.partNumber}` : ''}`);
+              lines.push(`   ${App.L('Стоимость', 'Cost')}: ${App.fmtNum(cost)} ${cur} (${App.L('деталь', 'part')}: ${App.fmtNum(l.partPrice)} ${cur}, ${App.L('работа', 'labor')}: ${App.fmtNum(l.workPrice)} ${cur})`);
+              if (l.notes) lines.push(`   ${App.L('Заметка', 'Notes')}: ${l.notes}`);
+              lines.push('');
+            });
+          }
+
+          const reportText = lines.join('\n');
+
+          App.openModal(`
+            <div class="row-between" style="margin-bottom:10px;">
+              <h3 style="margin:0;">${App.L('Отчёт для покупателя', 'Buyer Service Report')}</h3>
+              <button class="btn-ghost" onclick="App.closeModal()">${App.L('Закрыть', 'Close')}</button>
+            </div>
+            <p class="xs muted" style="margin:0 0 10px;">${App.L('Готовая история обслуживания для передачи покупателю или печати.', 'Ready-to-share maintenance history for buyers or printing.')}</p>
+            <textarea id="buyer-report-area" class="textarea" style="min-height:240px;font-family:monospace;font-size:12px;" readonly>${App.esc(reportText)}</textarea>
+            <div class="grid-2" style="margin-top:12px;">
+              <button class="btn btn-primary" onclick="App.copyText(document.getElementById('buyer-report-area').value, '${App.L('Отчёт', 'Report')}')">
+                <i data-lucide="copy" width="16"></i> ${App.L('Копировать', 'Copy')}
+              </button>
+              <button class="btn btn-secondary" onclick="AutoModule.downloadReportTxt()">
+                <i data-lucide="file-text" width="16"></i> ${App.L('Скачать .TXT', 'Download .TXT')}
+              </button>
+            </div>
+          `);
+        },
+
+        downloadReportTxt() {
+          const text = document.getElementById('buyer-report-area')?.value || '';
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `auto-service-report-${App.todayStr()}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          App.toast(App.L('Текстовый отчёт скачан', 'Text report downloaded'), 'success');
+        },
+
+        render() {
+          const root = document.getElementById('auto-root');
+          if (!root) return;
+
+          const cars = App.state.auto.cars;
+          const car = this.getActiveCar();
+          const allLogs = this.getCarLogs(car.id);
+          const filteredLogs = this.filterCat === 'all' ? allLogs : allLogs.filter((l) => l.category === this.filterCat);
+          const totalSpent = allLogs.reduce((s, l) => s + (Number(l.partPrice) || 0) + (Number(l.workPrice) || 0), 0);
+          const kmUnit = App.L('км', 'km');
+          const dUnit = App.L('дн.', 'd.');
+
+          const garageBar = `
+            <div class="row-between" style="margin-bottom:12px;gap:8px;">
+              <select class="select" style="flex:1;font-weight:700;" onchange="AutoModule.selectCar(this.value)">
+                ${cars.map((c) => `<option value="${c.id}" ${c.id === car.id ? 'selected' : ''}>${App.esc(c.name)} ${c.plate ? '(' + App.esc(c.plate) + ')' : ''}</option>`).join('')}
+              </select>
+              <button class="btn btn-secondary btn-sm" onclick="AutoModule.openCarModal(null)">
+                <i data-lucide="plus" width="16"></i> ${App.L('Авто', 'Car')}
+              </button>
+            </div>
+          `;
+
+          const summaryCard = `
+            <div class="card">
+              <div class="row-between" style="margin-bottom:12px;">
+                <div>
+                  <div class="xs muted">${App.L('Активный автомобиль', 'Active Vehicle')}</div>
+                  <div style="font-size:18px;font-weight:800;">${App.esc(car.name)}</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="AutoModule.openMileageModal()">
+                  <i data-lucide="gauge" width="15"></i> ${App.L('Обновить км', 'Update km')}
+                </button>
+              </div>
+              <div class="grid-2">
+                <div class="stat-box">
+                  <div class="stat-label">${App.L('Текущий пробег', 'Current Mileage')}</div>
+                  <div class="stat-value">${App.fmtNum(car.mileage)} ${kmUnit}</div>
+                </div>
+                <div class="stat-box">
+                  <div class="stat-label">${App.L('Затраты на авто', 'Total Expenses')}</div>
+                  <div class="stat-value">${App.fmtMoney(totalSpent)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const subTabs = `
+            <div class="seg-tabs">
+              <button class="seg-tab ${this.subTab === 'journal' ? 'active' : ''}" onclick="AutoModule.switchSubTab('journal')">${App.L('Журнал ТО', 'Service Log')} (${allLogs.length})</button>
+              <button class="seg-tab ${this.subTab === 'passport' ? 'active' : ''}" onclick="AutoModule.switchSubTab('passport')">${App.L('Паспорт и контакты', 'Passport & Contacts')}</button>
+            </div>
+          `;
+
+          let contentHtml = '';
+
+          if (this.subTab === 'journal') {
+            const usedCats = Array.from(new Set(allLogs.map((l) => l.category)));
+            contentHtml = `
+              <div class="row-between" style="margin-bottom:12px;gap:8px;">
+                <button class="btn btn-primary" style="flex:1;" onclick="AutoModule.openLogModal(null)">
+                  <i data-lucide="plus-circle" width="17"></i> ${App.L('Добавить запись ТО', 'Add Service Record')}
+                </button>
+                <button class="btn btn-secondary" onclick="AutoModule.openBuyerReport()">
+                  <i data-lucide="file-text" width="17"></i> ${App.L('Отчёт', 'Report')}
+                </button>
+              </div>
+
+              ${usedCats.length > 0 ? `
+                <div class="form-group">
+                  <select class="select" onchange="AutoModule.filterCat=this.value; AutoModule.render();">
+                    <option value="all" ${this.filterCat === 'all' ? 'selected' : ''}>${App.L('Все категории', 'All Categories')} (${allLogs.length})</option>
+                    ${usedCats.map((c) => `<option value="${App.esc(c)}" ${this.filterCat === c ? 'selected' : ''}>${App.esc(catLabel(c))}</option>`).join('')}
+                  </select>
+                </div>
+              ` : ''}
+
+              ${filteredLogs.length === 0 ? `
+                <div class="card empty-state">
+                  <i data-lucide="wrench" width="36" height="36" style="margin-bottom:8px;opacity:0.5;"></i>
+                  <div class="bold">${App.L('Записей ТО пока нет', 'No service records yet')}</div>
+                  <div class="xs muted" style="margin-top:4px;">${App.L('Добавьте замену масла, фильтров или колодок, чтобы отслеживать ресурс.', 'Add oil, filter, or brake replacements to track service intervals.')}</div>
+                </div>
+              ` : filteredLogs.map((log) => {
+                const st = this.calcLogStatus(log, car.mileage);
+                const cost = (Number(log.partPrice) || 0) + (Number(log.workPrice) || 0);
+                let badgeHtml = '';
+
+                if (st.tracked) {
+                  const statusParts = [];
+                  if (st.kmLeft !== null) {
+                    statusParts.push(st.kmLeft < 0
+                      ? App.L(`Просрочено ${App.fmtNum(Math.abs(st.kmLeft))} ${kmUnit}`, `Overdue ${App.fmtNum(Math.abs(st.kmLeft))} ${kmUnit}`)
+                      : App.L(`Осталось ${App.fmtNum(st.kmLeft)} ${kmUnit}`, `${App.fmtNum(st.kmLeft)} ${kmUnit} left`));
+                  }
+                  if (st.daysLeft !== null) {
+                    statusParts.push(st.daysLeft < 0
+                      ? App.L(`Просрочено ${Math.abs(st.daysLeft)} ${dUnit}`, `Overdue ${Math.abs(st.daysLeft)} ${dUnit}`)
+                      : App.L(`Осталось ${st.daysLeft} ${dUnit}`, `${st.daysLeft} ${dUnit} left`));
+                  }
+                  const badgeClass = st.level === 'danger' ? 'badge-danger' : st.level === 'warning' ? 'badge-warning' : 'badge-success';
+                  badgeHtml = `<span class="badge ${badgeClass}">${statusParts.join(' • ')}</span>`;
+                } else {
+                  badgeHtml = `<span class="badge badge-muted">${App.L('Архив / без контроля', 'Archived / untracked')}</span>`;
+                }
+
+                return `
+                  <div class="card">
+                    <div class="row-between" style="align-items:flex-start;margin-bottom:8px;">
+                      <div>
+                        <div class="xs muted">${App.esc(catLabel(log.category))} • ${App.esc(log.date)}</div>
+                        <div class="bold" style="font-size:16px;margin-top:2px;">${App.esc(log.title)}</div>
+                      </div>
+                      <div class="bold" style="white-space:nowrap;">${App.fmtMoney(cost)}</div>
+                    </div>
+
+                    <div style="margin-bottom:10px;">${badgeHtml}</div>
+
+                    <div class="xs muted" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+                      <span>${App.L('Пробег', 'Mileage')}: <b>${App.fmtNum(log.mileageAtService)} ${kmUnit}</b></span>
+                      ${log.partPrice ? `<span>${App.L('Деталь', 'Part')}: ${App.fmtMoney(log.partPrice)}</span>` : ''}
+                      ${log.workPrice ? `<span>${App.L('Работа', 'Labor')}: ${App.fmtMoney(log.workPrice)}</span>` : ''}
+                      ${st.nextMileage ? `<span>${App.L('След. ТО', 'Next')}: ${App.fmtNum(st.nextMileage)} ${kmUnit}</span>` : ''}
+                    </div>
+
+                    ${log.notes ? `<div class="xs muted" style="background:var(--surface-2);padding:8px 10px;border-radius:10px;margin-bottom:10px;">${App.esc(log.notes)}</div>` : ''}
+
+                    <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border);gap:8px;">
+                      <div class="row-gap" style="flex-wrap:wrap;">
+                        ${log.partNumber ? `
+                          <button class="btn btn-secondary btn-sm" onclick="App.copyText('${App.esc(log.partNumber)}', '${App.L('Артикул', 'Part #')}')">
+                            <i data-lucide="copy" width="13"></i> ${App.esc(log.partNumber)}
+                          </button>
+                        ` : ''}
+                        <button class="btn btn-ghost btn-sm" onclick="AutoModule.toggleTrack('${log.id}')">
+                          ${log.trackNext ? App.L('В архив', 'Archive') : App.L('Отслеживать', 'Track')}
+                        </button>
+                      </div>
+                      <button class="btn btn-secondary btn-sm" onclick="AutoModule.openLogModal('${log.id}')">
+                        <i data-lucide="pencil" width="14"></i> ${App.L('Изменить', 'Edit')}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            `;
+          } else {
+            const notSet = App.L('Не указан', 'Not set');
+            const copyRow = (label, value) => `
+              <div class="list-item row-between">
+                <div style="min-width:0;">
+                  <div class="xs muted">${label}</div>
+                  <div class="bold" style="word-break:break-all;">${value ? App.esc(value) : `<span class="muted">${notSet}</span>`}</div>
+                </div>
+                <button class="icon-btn" onclick="App.copyText('${App.esc(value || '')}', '${label}')">
+                  <i data-lucide="copy" width="16"></i>
+                </button>
+              </div>
+            `;
+
+            const telRow = (label, phone) => `
+              <div class="list-item row-between">
+                <div>
+                  <div class="xs muted">${label}</div>
+                  <div class="bold">${phone ? App.esc(phone) : `<span class="muted">${notSet}</span>`}</div>
+                </div>
+                ${phone ? `
+                  <a href="tel:${App.esc(phone)}" class="btn btn-success btn-sm" style="text-decoration:none;">
+                    <i data-lucide="phone" width="15"></i> ${App.L('Позвонить', 'Call')}
+                  </a>
+                ` : `
+                  <button class="btn btn-secondary btn-sm" onclick="AutoModule.openCarModal('${car.id}')">${App.L('Указать', 'Set')}</button>
+                `}
+              </div>
+            `;
+
+            contentHtml = `
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title"><i data-lucide="id-card" width="18"></i> ${App.L('Паспорт автомобиля', 'Vehicle Passport')}</h3>
+                  <button class="btn btn-secondary btn-sm" onclick="AutoModule.openCarModal('${car.id}')">
+                    <i data-lucide="pencil" width="14"></i> ${App.L('Изменить', 'Edit')}
+                  </button>
+                </div>
+                ${copyRow(App.L('Госномер', 'License Plate'), car.plate)}
+                ${copyRow('VIN', car.vin)}
+                ${copyRow(App.L('Полис страховки', 'Insurance Policy'), car.insurance)}
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title"><i data-lucide="phone-call" width="18"></i> ${App.L('Помощь на дороге', 'Roadside Assistance')}</h3>
+                </div>
+                ${telRow(App.L('Эвакуатор', 'Tow Truck'), car.contacts?.tow)}
+                ${telRow(App.L('Свой мастер / СТО', 'Mechanic / Garage'), car.contacts?.master)}
+                ${telRow(App.L('Экстренные службы', 'Emergency'), car.contacts?.emergency || '112')}
+              </div>
+
+              <button class="btn btn-primary btn-block" onclick="AutoModule.openBuyerReport()">
+                <i data-lucide="file-text" width="17"></i> ${App.L('Сформировать отчёт для покупателя', 'Generate Buyer Service Report')}
+              </button>
+            `;
+          }
+
+          root.innerHTML = garageBar + summaryCard + subTabs + contentHtml;
+          App.refreshIcons();
+        }
+      };
+
+      window.AutoModule = AutoModule;
+      App.registerModule('auto', () => AutoModule.render(), () => AutoModule.openLogModal(null));
+    })();
+  </script>
+
+  <!-- ========================================================= -->
+  <!-- МОДУЛЬ 3: ФИНАНСЫ                                         -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const CURRENCIES = ['BYN', '₽', '$', '€'];
+
+      function shiftDate(dateStr, period) {
+        const parts = (dateStr || App.todayStr()).split('-').map(Number);
+        const y = parts[0], m = parts[1], d = parts[2];
+        const addM = period === 'year' ? 12 : 1;
+        const dt = new Date(y, m - 1 + addM, 1);
+        const lastDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+        dt.setDate(Math.min(d, lastDay));
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      const FinanceModule = {
+        subTab: 'subs',
+
+        switchSubTab(tab) {
+          this.subTab = tab;
+          this.render();
+        },
+
+        getSummary() {
+          const subs = App.state.finance.subscriptions || [];
+          const defCur = App.state.settings.currency || '₽';
+          const byCurrency = {};
+
+          subs.forEach((s) => {
+            const cur = CURRENCIES.includes(s.currency) ? s.currency : defCur;
+            const amount = Number(s.amount) || 0;
+            const monthly = s.period === 'year' ? amount / 12 : amount;
+            byCurrency[cur] = (byCurrency[cur] || 0) + monthly;
+          });
+
+          const mainMonthly = byCurrency[defCur] || 0;
+          return {
+            count: subs.length,
+            mainMonthly,
+            mainYearly: mainMonthly * 12,
+            byCurrency
+          };
+        },
+
+        getUrgentAlerts() {
+          const subs = App.state.finance.subscriptions || [];
+          const alerts = [];
+          const dUnit = App.L('дн.', 'd.');
+          subs.forEach((s) => {
+            const daysLeft = App.daysDiff(s.nextDate);
+            if (daysLeft !== null && daysLeft < 3) {
+              let detail = '';
+              let level = 'warning';
+              if (daysLeft < 0) {
+                level = 'danger';
+                detail = App.L(`просрочено на ${Math.abs(daysLeft)} ${dUnit}`, `overdue by ${Math.abs(daysLeft)} ${dUnit}`) + ` • ${App.fmtMoney(s.amount, s.currency)}`;
+              } else if (daysLeft === 0) {
+                level = 'danger';
+                detail = App.L('списание сегодня', 'due today') + ` • ${App.fmtMoney(s.amount, s.currency)}`;
+              } else {
+                detail = App.L(`через ${daysLeft} ${dUnit}`, `in ${daysLeft} ${dUnit}`) + ` • ${App.fmtMoney(s.amount, s.currency)}`;
+              }
+              alerts.push({
+                level,
+                title: `${App.L('Подписка', 'Subscription')}: ${s.name}`,
+                detail,
+                tab: 'finance'
+              });
+            }
+          });
+          return alerts;
+        },
+
+        openSubModal(subId = null) {
+          const subs = App.state.finance.subscriptions || [];
+          const isNew = !subId;
+
+          if (isNew && !App.checkLimit(subs.length, 3, App.L('Трекер подписок', 'Subscriptions tracker'))) {
+            return;
+          }
+
+          const defCur = App.state.settings.currency || '₽';
+          const sub = isNew
+            ? { id: '', name: '', amount: '', currency: defCur, nextDate: App.todayStr(7), period: 'month' }
+            : subs.find((s) => s.id === subId);
+
+          if (!sub) return;
+
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${isNew ? App.L('Добавить подписку', 'Add Subscription') : App.L('Редактировать подписку', 'Edit Subscription')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Название сервиса или платежа *', 'Service or Payment Name *')}</label>
+              <input id="sub-name" class="input" value="${App.esc(sub.name)}" placeholder="${App.L('Например: Связь, Облако, Стриминг', 'e.g. Netflix, iCloud, Mobile')}" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Сумма *', 'Amount *')}</label>
+                <input id="sub-amount" class="input" type="number" inputmode="decimal" value="${sub.amount}" placeholder="29.90" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Валюта', 'Currency')}</label>
+                <select id="sub-cur" class="select">
+                  ${CURRENCIES.map((c) => `<option value="${c}" ${sub.currency === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">${App.L('Период', 'Billing Cycle')}</label>
+                <select id="sub-period" class="select">
+                  <option value="month" ${sub.period === 'month' ? 'selected' : ''}>${App.L('Ежемесячно', 'Monthly')}</option>
+                  <option value="year" ${sub.period === 'year' ? 'selected' : ''}>${App.L('Ежегодно', 'Yearly')}</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">${App.L('Следующее списание', 'Next Payment Date')}</label>
+                <input id="sub-date" class="input" type="date" value="${App.esc(sub.nextDate)}" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="FinanceModule.saveSub('${subId || ''}')">${App.L('Сохранить', 'Save')}</button>
+            ${!isNew ? `<button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="FinanceModule.deleteSub('${sub.id}')">${App.L('Удалить подписку', 'Delete Subscription')}</button>` : ''}
+          `);
+        },
+
+        saveSub(subId) {
+          const name = (document.getElementById('sub-name').value || '').trim();
+          const amount = Number(document.getElementById('sub-amount').value);
+          if (!name) {
+            App.toast(App.L('Укажите название подписки', 'Enter subscription name'), 'warning');
+            return;
+          }
+          if (isNaN(amount) || amount <= 0) {
+            App.toast(App.L('Укажите корректную сумму', 'Enter a valid amount'), 'warning');
+            return;
+          }
+
+          const record = {
+            name,
+            amount,
+            currency: document.getElementById('sub-cur').value || App.state.settings.currency || '₽',
+            period: document.getElementById('sub-period').value || 'month',
+            nextDate: document.getElementById('sub-date').value || App.todayStr()
+          };
+
+          if (subId) {
+            const idx = App.state.finance.subscriptions.findIndex((s) => s.id === subId);
+            if (idx !== -1) App.state.finance.subscriptions[idx] = { ...App.state.finance.subscriptions[idx], ...record };
+          } else {
+            App.state.finance.subscriptions.push({ id: 'sub_' + App.uid(), ...record });
+          }
+
+          App.save();
+          App.closeModal();
+          this.subTab = 'subs';
+          this.render();
+          App.toast(App.L('Подписка сохранена', 'Subscription saved'), 'success');
+        },
+
+        deleteSub(subId) {
+          App.state.finance.subscriptions = App.state.finance.subscriptions.filter((s) => s.id !== subId);
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Подписка удалена', 'Subscription deleted'), 'warning');
+        },
+
+        advanceSubDate(subId) {
+          const sub = App.state.finance.subscriptions.find((s) => s.id === subId);
+          if (!sub) return;
+          sub.nextDate = shiftDate(sub.nextDate, sub.period);
+          App.save();
+          this.render();
+          App.toast(App.L(`Списание перенесено на ${sub.nextDate}`, `Next billing moved to ${sub.nextDate}`), 'success');
+        },
+
+        updateFairPrice() {
+          const fp = App.state.finance.fairPrice;
+          fp.aName = document.getElementById('fp-a-name').value;
+          fp.aPrice = document.getElementById('fp-a-price').value;
+          fp.aWeight = document.getElementById('fp-a-weight').value;
+          fp.bName = document.getElementById('fp-b-name').value;
+          fp.bPrice = document.getElementById('fp-b-price').value;
+          fp.bWeight = document.getElementById('fp-b-weight').value;
+          fp.unit = document.getElementById('fp-unit').value;
+          App.save();
+          this.renderFairResult();
+        },
+
+        renderFairResult() {
+          const box = document.getElementById('fp-result');
+          if (!box) return;
+          const fp = App.state.finance.fairPrice;
+          const cur = App.state.settings.currency || '₽';
+          const mult = fp.unit === 'шт' ? 10 : 1000;
+          const unitLabel = fp.unit === 'шт' ? App.L('10 шт', '10 pcs') : App.L('1 кг / 1 л', '1 kg / 1 L');
+
+          const pA = Number(fp.aPrice), wA = Number(fp.aWeight);
+          const pB = Number(fp.bPrice), wB = Number(fp.bWeight);
+
+          if (!(pA > 0 && wA > 0 && pB > 0 && wB > 0)) {
+            box.innerHTML = `<div class="muted small" style="text-align:center;">${App.L('Заполните цену и объём обоих товаров для сравнения.', 'Enter price and weight/volume for both items.')}</div>`;
+            return;
+          }
+
+          const unitA = (pA / wA) * mult;
+          const unitB = (pB / wB) * mult;
+          const nameA = App.esc(fp.aName || App.L('Товар 1', 'Item 1'));
+          const nameB = App.esc(fp.bName || App.L('Товар 2', 'Item 2'));
+
+          let verdict = '';
+          if (Math.abs(unitA - unitB) < 0.01) {
+            verdict = `<span class="badge badge-primary">${App.L('Цена абсолютно одинаковая!', 'Same unit price!')}</span>`;
+          } else if (unitA < unitB) {
+            const diffPct = ((unitB - unitA) / unitB) * 100;
+            verdict = `<span class="badge badge-success">${App.L(`Выгоднее «${nameA}» на ${App.fmtNum(diffPct, 1)}%`, `"${nameA}" is ${App.fmtNum(diffPct, 1)}% cheaper`)}</span>`;
+          } else {
+            const diffPct = ((unitA - unitB) / unitA) * 100;
+            verdict = `<span class="badge badge-success">${App.L(`Выгоднее «${nameB}» на ${App.fmtNum(diffPct, 1)}%`, `"${nameB}" is ${App.fmtNum(diffPct, 1)}% cheaper`)}</span>`;
+          }
+
+          box.innerHTML = `
+            <div style="text-align:center;margin-bottom:12px;">${verdict}</div>
+            <div class="grid-2">
+              <div class="stat-box" style="${unitA < unitB ? 'border-color:var(--success);background:var(--success-soft);' : ''}">
+                <div class="stat-label">${nameA}</div>
+                <div class="stat-value">${App.fmtNum(unitA, 2)} ${cur}</div>
+                <div class="xs muted">${App.L('за', 'per')} ${unitLabel}</div>
+              </div>
+              <div class="stat-box" style="${unitB < unitA ? 'border-color:var(--success);background:var(--success-soft);' : ''}">
+                <div class="stat-label">${nameB}</div>
+                <div class="stat-value">${App.fmtNum(unitB, 2)} ${cur}</div>
+                <div class="xs muted">${App.L('за', 'per')} ${unitLabel}</div>
+              </div>
+            </div>
+          `;
+        },
+
+        updateLifeCost() {
+          const s = App.state.settings;
+          s.monthlyIncome = document.getElementById('lc-income').value;
+          s.workHoursPerMonth = document.getElementById('lc-hours').value;
+          App.state.finance.lifeCost.itemPrice = document.getElementById('lc-price').value;
+          App.save();
+          this.renderLifeResult();
+        },
+
+        renderLifeResult() {
+          const box = document.getElementById('lc-result');
+          if (!box) return;
+          const income = Number(App.state.settings.monthlyIncome) || 0;
+          const hours = Number(App.state.settings.workHoursPerMonth) || 0;
+          const price = Number(App.state.finance.lifeCost.itemPrice) || 0;
+          const cur = App.state.settings.currency || '₽';
+
+          if (!(income > 0 && hours > 0)) {
+            box.innerHTML = `<div class="muted small" style="text-align:center;">${App.L('Укажите доход и рабочие часы в месяц.', 'Enter monthly income and working hours.')}</div>`;
+            return;
+          }
+
+          const hourlyRate = income / hours;
+          if (!(price > 0)) {
+            box.innerHTML = `
+              <div class="stat-box" style="text-align:center;">
+                <div class="stat-label">${App.L('Стоимость вашего 1 часа жизни', 'Value of 1 hour of your time')}</div>
+                <div class="stat-value">${App.fmtNum(hourlyRate, 1)} ${cur}/${App.L('ч', 'hr')}</div>
+              </div>
+            `;
+            return;
+          }
+
+          const totalHours = price / hourlyRate;
+          const wholeH = Math.floor(totalHours);
+          const mins = Math.round((totalHours - wholeH) * 60);
+          const workDays = totalHours / 8;
+          const incomeShare = (price / income) * 100;
+
+          box.innerHTML = `
+            <div class="stat-box" style="margin-bottom:10px;border-color:var(--primary);background:var(--primary-soft);text-align:center;">
+              <div class="stat-label">${App.L('Покупка стоит времени вашей работы', 'Work time required for this purchase')}</div>
+              <div class="stat-value" style="font-size:22px;color:var(--primary);">${wholeH} ${App.L('ч', 'h')} ${mins} ${App.L('мин', 'm')}</div>
+              <div class="xs muted" style="margin-top:2px;">${App.L(`или ${App.fmtNum(workDays, 1)} рабочих дн. (по 8 ч)`, `or ${App.fmtNum(workDays, 1)} work days (8h/day)`)}</div>
+            </div>
+            <div class="grid-2">
+              <div class="stat-box">
+                <div class="stat-label">${App.L('Ваша ставка', 'Hourly Rate')}</div>
+                <div class="stat-value">${App.fmtNum(hourlyRate, 1)} ${cur}/${App.L('ч', 'h')}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">${App.L('Доля дохода', 'Income Share')}</div>
+                <div class="stat-value">${App.fmtNum(incomeShare, 1)}%</div>
+              </div>
+            </div>
+          `;
+        },
+
+        updateDiscount(presetPercent = null) {
+          const dc = App.state.finance.discount;
+          dc.price = document.getElementById('dc-price').value;
+          if (presetPercent !== null) {
+            dc.percent = String(presetPercent);
+            document.getElementById('dc-percent').value = dc.percent;
+          } else {
+            dc.percent = document.getElementById('dc-percent').value;
+          }
+          App.save();
+          this.renderDiscountResult();
+        },
+
+        renderDiscountResult() {
+          const box = document.getElementById('dc-result');
+          if (!box) return;
+          const price = Math.max(0, Number(App.state.finance.discount.price) || 0);
+          const pct = Math.min(100, Math.max(0, Number(App.state.finance.discount.percent) || 0));
+          const cur = App.state.settings.currency || '₽';
+          const saved = (price * pct) / 100;
+          const finalPrice = price - saved;
+
+          box.innerHTML = `
+            <div class="grid-2">
+              <div class="stat-box" style="border-color:var(--success);background:var(--success-soft);">
+                <div class="stat-label">${App.L('Итого со скидкой', 'Final Price')}</div>
+                <div class="stat-value">${App.fmtNum(finalPrice, 2)} ${cur}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">${App.L('Ваша экономия', 'You Save')}</div>
+                <div class="stat-value">${App.fmtNum(saved, 2)} ${cur}</div>
+              </div>
+            </div>
+          `;
+        },
+
+        updateSplitter(opts = {}) {
+          const sp = App.state.finance.splitter;
+          sp.total = document.getElementById('sp-total').value;
+          if (opts.tip !== undefined) {
+            sp.tipPercent = String(opts.tip);
+            document.getElementById('sp-tip').value = sp.tipPercent;
+          } else {
+            sp.tipPercent = document.getElementById('sp-tip').value;
+          }
+          if (opts.peopleDelta !== undefined) {
+            const nextP = Math.max(1, (Number(document.getElementById('sp-people').value) || 1) + opts.peopleDelta);
+            sp.people = String(nextP);
+            document.getElementById('sp-people').value = sp.people;
+          } else {
+            sp.people = document.getElementById('sp-people').value;
+          }
+          App.save();
+          this.renderSplitterResult();
+        },
+
+        renderSplitterResult() {
+          const box = document.getElementById('sp-result');
+          if (!box) return;
+          const sp = App.state.finance.splitter;
+          const total = Math.max(0, Number(sp.total) || 0);
+          const tipPct = Math.max(0, Number(sp.tipPercent) || 0);
+          const people = Math.max(1, Math.round(Number(sp.people) || 1));
+          const cur = App.state.settings.currency || '₽';
+
+          const tipSum = (total * tipPct) / 100;
+          const grandTotal = total + tipSum;
+          const perPerson = grandTotal / people;
+
+          box.innerHTML = `
+            <div class="stat-box" style="border-color:var(--primary);background:var(--primary-soft);text-align:center;margin-bottom:10px;">
+              <div class="stat-label">${App.L(`С каждого человека (${people} чел.)`, `Per person (${people} ppl)`)}</div>
+              <div class="stat-value" style="font-size:24px;color:var(--primary);">${App.fmtNum(perPerson, 2)} ${cur}</div>
+            </div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div class="stat-box">
+                <div class="stat-label">${App.L('Чаевые', 'Tip')} (${tipPct}%)</div>
+                <div class="stat-value">${App.fmtNum(tipSum, 2)} ${cur}</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">${App.L('Общий счёт', 'Total Bill')}</div>
+                <div class="stat-value">${App.fmtNum(grandTotal, 2)} ${cur}</div>
+              </div>
+            </div>
+            <button class="btn btn-secondary btn-sm btn-block" onclick="FinanceModule.copySplitText(${total}, ${tipPct}, ${people}, ${grandTotal}, ${perPerson})">
+              <i data-lucide="copy" width="15"></i> ${App.L('Скопировать расчёт для чата', 'Copy split summary')}
+            </button>
+          `;
+          App.refreshIcons();
+        },
+
+        copySplitText(total, tipPct, people, grandTotal, perPerson) {
+          const cur = App.state.settings.currency || '₽';
+          const text = App.L(
+            `Счёт в кафе: ${App.fmtNum(total, 2)} ${cur} + чаевые ${tipPct}% = ${App.fmtNum(grandTotal, 2)} ${cur}. На ${people} чел. — по ${App.fmtNum(perPerson, 2)} ${cur} с каждого.`,
+            `Bill split: ${App.fmtNum(total, 2)} ${cur} + ${tipPct}% tip = ${App.fmtNum(grandTotal, 2)} ${cur}. For ${people} ppl — ${App.fmtNum(perPerson, 2)} ${cur} each.`
+          );
+          App.copyText(text, App.L('Расчёт счёта', 'Bill split'));
+        },
+
+        render() {
+          const root = document.getElementById('finance-root');
+          if (!root) return;
+
+          const subTabs = `
+            <div class="seg-tabs">
+              <button class="seg-tab ${this.subTab === 'subs' ? 'active' : ''}" onclick="FinanceModule.switchSubTab('subs')">${App.L('Подписки', 'Subscriptions')}</button>
+              <button class="seg-tab ${this.subTab === 'fair' ? 'active' : ''}" onclick="FinanceModule.switchSubTab('fair')">${App.L('Честная цена', 'Unit Price')}</button>
+              <button class="seg-tab ${this.subTab === 'life' ? 'active' : ''}" onclick="FinanceModule.switchSubTab('life')">${App.L('Часы жизни', 'Life Hours')}</button>
+              <button class="seg-tab ${this.subTab === 'split' ? 'active' : ''}" onclick="FinanceModule.switchSubTab('split')">${App.L('Скидки и чек', 'Discount & Split')}</button>
+            </div>
+          `;
+
+          let body = '';
+
+          if (this.subTab === 'subs') {
+            const subs = [...(App.state.finance.subscriptions || [])].sort((a, b) => (a.nextDate || '').localeCompare(b.nextDate || ''));
+            const summary = this.getSummary();
+            const defCur = App.state.settings.currency || '₽';
+            const otherCurs = Object.keys(summary.byCurrency).filter((c) => c !== defCur);
+
+            body = `
+              <div class="card">
+                <div class="grid-2">
+                  <div class="stat-box">
+                    <div class="stat-label">${App.L('В месяц', 'Per Month')} (${defCur})</div>
+                    <div class="stat-value">${App.fmtNum(summary.mainMonthly, 2)} ${defCur}</div>
+                  </div>
+                  <div class="stat-box">
+                    <div class="stat-label">${App.L('В год', 'Per Year')} (${defCur})</div>
+                    <div class="stat-value">${App.fmtNum(summary.mainYearly, 2)} ${defCur}</div>
+                  </div>
+                </div>
+                ${otherCurs.length > 0 ? `
+                  <div class="xs muted" style="margin-top:8px;">
+                    ${App.L('Другие валюты в месяц:', 'Other currencies / mo:')} ${otherCurs.map((c) => `<b>${App.fmtNum(summary.byCurrency[c], 2)} ${c}</b>`).join(', ')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <button class="btn btn-primary btn-block" style="margin-bottom:14px;" onclick="FinanceModule.openSubModal(null)">
+                <i data-lucide="plus-circle" width="17"></i> ${App.L('Добавить подписку', 'Add Subscription')}
+              </button>
+
+              ${subs.length === 0 ? `
+                <div class="card empty-state">
+                  <i data-lucide="credit-card" width="36" height="36" style="margin-bottom:8px;opacity:0.5;"></i>
+                  <div class="bold">${App.L('Подписок пока нет', 'No subscriptions yet')}</div>
+                  <div class="xs muted" style="margin-top:4px;">${App.L('Добавьте стриминги, мобильную связь, интернет или облачные сервисы.', 'Add streaming, mobile, internet, or cloud subscriptions.')}</div>
+                </div>
+              ` : subs.map((s) => {
+                const daysLeft = App.daysDiff(s.nextDate);
+                const dUnit = App.L('дн.', 'd.');
+                let badgeClass = 'badge-success';
+                let badgeText = App.L(`Через ${daysLeft} ${dUnit}`, `In ${daysLeft} ${dUnit}`);
+                if (daysLeft < 0) {
+                  badgeClass = 'badge-danger';
+                  badgeText = App.L(`Просрочено ${Math.abs(daysLeft)} ${dUnit}`, `Overdue ${Math.abs(daysLeft)} ${dUnit}`);
+                } else if (daysLeft === 0) {
+                  badgeClass = 'badge-danger';
+                  badgeText = App.L('Списание сегодня!', 'Due today!');
+                } else if (daysLeft < 3) {
+                  badgeClass = 'badge-warning';
+                  badgeText = App.L(`Скоро: ${daysLeft} ${dUnit}`, `Soon: ${daysLeft} ${dUnit}`);
+                }
+
+                return `
+                  <div class="card" style="${daysLeft !== null && daysLeft < 3 ? 'border-color:var(--warning);' : ''}">
+                    <div class="row-between" style="margin-bottom:8px;">
+                      <div>
+                        <div class="bold" style="font-size:16px;">${App.esc(s.name)}</div>
+                        <div class="xs muted">${s.period === 'year' ? App.L('Ежегодно', 'Yearly') : App.L('Ежемесячно', 'Monthly')} • ${App.esc(s.nextDate)}</div>
+                      </div>
+                      <div class="bold" style="font-size:16px;">${App.fmtMoney(s.amount, s.currency)}</div>
+                    </div>
+                    <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border);gap:8px;">
+                      <span class="badge ${badgeClass}">${badgeText}</span>
+                      <div class="row-gap">
+                        <button class="btn btn-secondary btn-sm" onclick="FinanceModule.advanceSubDate('${s.id}')">
+                          <i data-lucide="check" width="14"></i> ${App.L('Оплачено', 'Paid')}
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="FinanceModule.openSubModal('${s.id}')">
+                          <i data-lucide="pencil" width="14"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            `;
+          } else if (this.subTab === 'fair') {
+            const fp = App.state.finance.fairPrice;
+            body = `
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title"><i data-lucide="scale" width="18"></i> ${App.L('Калькулятор «Честная цена»', 'Fair Unit Price Calculator')}</h3>
+                </div>
+                <p class="xs muted" style="margin:0 0 12px;">${App.L('Сравните товары с разным весом или объёмом (например, 850 г и 1000 г), чтобы узнать реальную выгоду.', 'Compare two products with different weights or volumes (e.g., 850g vs 1000g) to find the better deal.')}</p>
+                <div class="form-group">
+                  <label class="form-label">${App.L('Единица измерения упаковок', 'Measurement Unit')}</label>
+                  <select id="fp-unit" class="select" onchange="FinanceModule.updateFairPrice()">
+                    <option value="г/мл" ${fp.unit !== 'шт' ? 'selected' : ''}>${App.L('Граммы / Миллилитры (за 1 кг / 1 л)', 'Grams / Milliliters (per 1 kg / 1 L)')}</option>
+                    <option value="шт" ${fp.unit === 'шт' ? 'selected' : ''}>${App.L('Штуки (за 10 шт)', 'Pieces (per 10 pcs)')}</option>
+                  </select>
+                </div>
+
+                <div class="list-item">
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Название товара 1', 'Item 1 Name')}</label>
+                    <input id="fp-a-name" class="input" value="${App.esc(fp.aName)}" oninput="FinanceModule.updateFairPrice()" />
+                  </div>
+                  <div class="grid-2">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label">${App.L('Цена', 'Price')}</label>
+                      <input id="fp-a-price" class="input" type="number" inputmode="decimal" value="${App.esc(fp.aPrice)}" oninput="FinanceModule.updateFairPrice()" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label">${App.L('Вес / Объём / Шт', 'Weight / Vol / Pcs')}</label>
+                      <input id="fp-a-weight" class="input" type="number" inputmode="decimal" value="${App.esc(fp.aWeight)}" oninput="FinanceModule.updateFairPrice()" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="list-item">
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Название товара 2', 'Item 2 Name')}</label>
+                    <input id="fp-b-name" class="input" value="${App.esc(fp.bName)}" oninput="FinanceModule.updateFairPrice()" />
+                  </div>
+                  <div class="grid-2">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label">${App.L('Цена', 'Price')}</label>
+                      <input id="fp-b-price" class="input" type="number" inputmode="decimal" value="${App.esc(fp.bPrice)}" oninput="FinanceModule.updateFairPrice()" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label">${App.L('Вес / Объём / Шт', 'Weight / Vol / Pcs')}</label>
+                      <input id="fp-b-weight" class="input" type="number" inputmode="decimal" value="${App.esc(fp.bWeight)}" oninput="FinanceModule.updateFairPrice()" />
+                    </div>
+                  </div>
+                </div>
+
+                <div id="fp-result" style="margin-top:14px;"></div>
+              </div>
+            `;
+          } else if (this.subTab === 'life') {
+            const s = App.state.settings;
+            const lc = App.state.finance.lifeCost;
+            body = `
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title"><i data-lucide="clock" width="18"></i> ${App.L('Цена в часах жизни', 'Cost in Life Hours')}</h3>
+                </div>
+                <p class="xs muted" style="margin:0 0 12px;">${App.L('Узнайте, сколько часов своей работы вам нужно отдать за желанную покупку.', 'Find out how many hours of work a purchase actually costs you.')}</p>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Доход в месяц', 'Monthly Income')} (${App.esc(s.currency)})</label>
+                    <input id="lc-income" class="input" type="number" inputmode="numeric" value="${App.esc(s.monthlyIncome)}" oninput="FinanceModule.updateLifeCost()" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Рабочих часов в мес.', 'Work Hours / Month')}</label>
+                    <input id="lc-hours" class="input" type="number" inputmode="numeric" value="${App.esc(s.workHoursPerMonth)}" oninput="FinanceModule.updateLifeCost()" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">${App.L('Цена товара или услуги', 'Item Price')} (${App.esc(s.currency)})</label>
+                  <input id="lc-price" class="input" type="number" inputmode="decimal" value="${App.esc(lc.itemPrice)}" oninput="FinanceModule.updateLifeCost()" placeholder="500" />
+                </div>
+                <div id="lc-result" style="margin-top:14px;"></div>
+              </div>
+            `;
+          } else {
+            const dc = App.state.finance.discount;
+            const sp = App.state.finance.splitter;
+            body = `
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title"><i data-lucide="percent" width="18"></i> ${App.L('Калькулятор скидок', 'Discount Calculator')}</h3>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Цена без скидки', 'Original Price')}</label>
+                    <input id="dc-price" class="input" type="number" inputmode="decimal" value="${App.esc(dc.price)}" oninput="FinanceModule.updateDiscount()" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Скидка (%)', 'Discount (%)')}</label>
+                    <input id="dc-percent" class="input" type="number" inputmode="decimal" value="${App.esc(dc.percent)}" oninput="FinanceModule.updateDiscount()" />
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+                  ${[5, 10, 15, 20, 30, 50].map((p) => `<button class="btn btn-secondary btn-sm" onclick="FinanceModule.updateDiscount(${p})">-${p}%</button>`).join('')}
+                </div>
+                <div id="dc-result"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title"><i data-lucide="users" width="18"></i> ${App.L('Сплиттер чеков (Кафе)', 'Bill Splitter')}</h3>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Сумма счёта', 'Bill Total')}</label>
+                    <input id="sp-total" class="input" type="number" inputmode="decimal" value="${App.esc(sp.total)}" oninput="FinanceModule.updateSplitter()" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">${App.L('Чаевые (%)', 'Tip (%)')}</label>
+                    <input id="sp-tip" class="input" type="number" inputmode="decimal" value="${App.esc(sp.tipPercent)}" oninput="FinanceModule.updateSplitter()" />
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+                  ${[0, 5, 10, 15].map((t) => `<button class="btn btn-secondary btn-sm" onclick="FinanceModule.updateSplitter({tip:${t}})">${App.L('Чаевые', 'Tip')} ${t}%</button>`).join('')}
+                </div>
+                <div class="form-group">
+                  <label class="form-label">${App.L('Количество человек', 'Number of People')}</label>
+                  <div class="row-gap">
+                    <button class="btn btn-secondary" onclick="FinanceModule.updateSplitter({peopleDelta:-1})">−</button>
+                    <input id="sp-people" class="input" style="text-align:center;font-weight:700;" type="number" inputmode="numeric" value="${App.esc(sp.people)}" oninput="FinanceModule.updateSplitter()" />
+                    <button class="btn btn-secondary" onclick="FinanceModule.updateSplitter({peopleDelta:1})">+</button>
+                  </div>
+                </div>
+                <div id="sp-result"></div>
+              </div>
+            `;
+          }
+
+          root.innerHTML = subTabs + body;
+
+          if (this.subTab === 'fair') this.renderFairResult();
+          if (this.subTab === 'life') this.renderLifeResult();
+          if (this.subTab === 'split') {
+            this.renderDiscountResult();
+            this.renderSplitterResult();
+          }
+
+          App.refreshIcons();
+        }
+      };
+
+      window.FinanceModule = FinanceModule;
+      App.registerModule('finance', () => FinanceModule.render(), () => FinanceModule.openSubModal(null));
+    })();
+  </script>
+  
+  <!-- ========================================================= -->
+  <!-- МОДУЛЬ 4: ДОМ И БЫТ                                       -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const EXPIRY_CATS = [
+        { ru: 'Холодильник', en: 'Fridge' },
+        { ru: 'Аптечка', en: 'First-Aid Kit' },
+        { ru: 'Косметика и быт', en: 'Cosmetics & Home' }
+      ];
+
+      function expCatLabel(val) {
+        const found = EXPIRY_CATS.find((c) => c.ru === val || c.en === val);
+        return found ? App.L(found.ru, found.en) : val;
+      }
+
+      const HomeModule = {
+        subTab: 'expiry',
+        expiryFilter: 'all',
+        activeListId: 'cl_car',
+
+        switchSubTab(tab) {
+          this.subTab = tab;
+          this.render();
+        },
+
+        getUrgentAlerts() {
+          const items = App.state.home.expiryItems || [];
+          const alerts = [];
+          const dUnit = App.L('дн.', 'd.');
+          items.forEach((item) => {
+            const daysLeft = App.daysDiff(item.expiryDate);
+            if (daysLeft !== null && daysLeft < 2) {
+              let detail = '';
+              let level = 'warning';
+              const cat = expCatLabel(item.category);
+              if (daysLeft < 0) {
+                level = 'danger';
+                detail = `${cat} • ${App.L(`просрочено ${Math.abs(daysLeft)} ${dUnit} назад`, `expired ${Math.abs(daysLeft)} ${dUnit} ago`)}`;
+              } else if (daysLeft === 0) {
+                level = 'danger';
+                detail = `${cat} • ${App.L('срок истекает сегодня!', 'expires today!')}`;
+              } else {
+                detail = `${cat} • ${App.L('истекает завтра', 'expires tomorrow')}`;
+              }
+              alerts.push({
+                level,
+                title: `${App.L('Срок годности', 'Expiry')}: ${item.name}`,
+                detail,
+                tab: 'home'
+              });
+            }
+          });
+          return alerts;
+        },
+
+        quickAdd(actionIndex = null) {
+          if (actionIndex === 3) {
+            this.subTab = 'lists';
+            this.render();
+            this.openNewListModal();
+            return;
+          }
+          if (this.subTab === 'rare') {
+            this.openRareModal(null);
+          } else if (this.subTab === 'lists') {
+            this.openNewListModal();
+          } else {
+            this.openExpiryModal(null);
+          }
+        },
+
+        openExpiryModal(itemId = null) {
+          const items = App.state.home.expiryItems || [];
+          const isNew = !itemId;
+
+          if (isNew && !App.checkLimit(items.length, 3, App.L('Контроль срока годности', 'Expiry tracker'))) {
+            return;
+          }
+
+          const item = isNew
+            ? { id: '', name: '', category: EXPIRY_CATS[0].ru, expiryDate: App.todayStr(5) }
+            : items.find((i) => i.id === itemId);
+
+          if (!item) return;
+
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${isNew ? App.L('Добавить продукт / лекарство', 'Add Food / Medicine') : App.L('Редактировать позицию', 'Edit Item')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Название *', 'Name *')}</label>
+              <input id="exp-name" class="input" value="${App.esc(item.name)}" placeholder="${App.L('Например: Молоко, Нурофен, Творог', 'e.g. Milk, Ibuprofen, Yogurt')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Категория', 'Category')}</label>
+              <select id="exp-cat" class="select">
+                ${EXPIRY_CATS.map((c) => {
+                  const sel = item.category === c.ru || item.category === c.en ? 'selected' : '';
+                  return `<option value="${c.ru}" ${sel}>${App.L(c.ru, c.en)}</option>`;
+                }).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Годен до *', 'Expires on *')}</label>
+              <input id="exp-date" class="input" type="date" value="${App.esc(item.expiryDate)}" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="HomeModule.saveExpiry('${itemId || ''}')">${App.L('Сохранить', 'Save')}</button>
+            ${!isNew ? `<button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="HomeModule.deleteExpiry('${item.id}')">${App.L('Удалить', 'Delete')}</button>` : ''}
+          `);
+        },
+
+        saveExpiry(itemId) {
+          const name = (document.getElementById('exp-name').value || '').trim();
+          const category = document.getElementById('exp-cat').value;
+          const expiryDate = document.getElementById('exp-date').value;
+          if (!name || !expiryDate) {
+            App.toast(App.L('Укажите название и дату окончания срока', 'Enter item name and expiry date'), 'warning');
+            return;
+          }
+
+          if (itemId) {
+            const idx = App.state.home.expiryItems.findIndex((i) => i.id === itemId);
+            if (idx !== -1) {
+              App.state.home.expiryItems[idx] = { ...App.state.home.expiryItems[idx], name, category, expiryDate };
+            }
+          } else {
+            App.state.home.expiryItems.push({ id: 'exp_' + App.uid(), name, category, expiryDate });
+          }
+
+          App.save();
+          App.closeModal();
+          this.subTab = 'expiry';
+          this.render();
+          App.toast(App.L('Добавлено в контроль срока годности', 'Added to expiry tracker'), 'success');
+        },
+
+        deleteExpiry(itemId) {
+          App.state.home.expiryItems = App.state.home.expiryItems.filter((i) => i.id !== itemId);
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Позиция удалена', 'Item removed'), 'success');
+        },
+
+        openRareModal(taskId = null) {
+          const tasks = App.state.home.rareTasks || [];
+          const isNew = !taskId;
+
+          if (isNew && !App.checkLimit(tasks.length, 3, App.L('Трекер редких дел', 'Rare chores tracker'))) {
+            return;
+          }
+
+          const task = isNew
+            ? { id: '', title: '', lastDate: App.todayStr() }
+            : tasks.find((t) => t.id === taskId);
+
+          if (!task) return;
+          const displayTitle = task.titleEn && App.isEn() ? task.titleEn : task.title;
+
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${isNew ? App.L('Новое редкое дело', 'New Rare Chore') : App.L('Редактировать дело', 'Edit Chore')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Что нужно отслеживать? *', 'Task name *')}</label>
+              <input id="rare-title" class="input" value="${App.esc(displayTitle)}" placeholder="${App.L('Например: Поменять постельное бельё', 'e.g. Change bed sheets')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Когда делали в последний раз?', 'Last done on')}</label>
+              <input id="rare-date" class="input" type="date" value="${App.esc(task.lastDate)}" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="HomeModule.saveRare('${taskId || ''}')">${App.L('Сохранить', 'Save')}</button>
+            ${!isNew ? `<button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="HomeModule.deleteRare('${task.id}')">${App.L('Удалить дело', 'Delete Chore')}</button>` : ''}
+          `);
+        },
+
+        saveRare(taskId) {
+          const title = (document.getElementById('rare-title').value || '').trim();
+          const lastDate = document.getElementById('rare-date').value || App.todayStr();
+          if (!title) {
+            App.toast(App.L('Введите название дела', 'Enter chore name'), 'warning');
+            return;
+          }
+
+          if (taskId) {
+            const idx = App.state.home.rareTasks.findIndex((t) => t.id === taskId);
+            if (idx !== -1) {
+              const updated = { ...App.state.home.rareTasks[idx], title, lastDate };
+              delete updated.titleEn;
+              App.state.home.rareTasks[idx] = updated;
+            }
+          } else {
+            App.state.home.rareTasks.push({ id: 'rt_' + App.uid(), title, lastDate, icon: 'check-circle' });
+          }
+
+          App.save();
+          App.closeModal();
+          this.subTab = 'rare';
+          this.render();
+          App.toast(App.L('Трекер дела сохранён', 'Chore saved'), 'success');
+        },
+
+        markRareDoneToday(taskId) {
+          const task = App.state.home.rareTasks.find((t) => t.id === taskId);
+          if (!task) return;
+          task.lastDate = App.todayStr();
+          App.save();
+          this.render();
+          const name = task.titleEn && App.isEn() ? task.titleEn : task.title;
+          App.toast(App.L(`Сброшено: «${name}» сделано сегодня!`, `Reset: "${name}" done today!`), 'success');
+        },
+
+        deleteRare(taskId) {
+          App.state.home.rareTasks = App.state.home.rareTasks.filter((t) => t.id !== taskId);
+          App.save();
+          App.closeModal();
+          this.render();
+          App.toast(App.L('Дело удалено', 'Chore deleted'), 'warning');
+        },
+
+        selectChecklist(listId) {
+          this.activeListId = listId;
+          this.render();
+        },
+
+        toggleCheckItem(listId, itemId) {
+          const list = App.state.home.checklists.find((l) => l.id === listId);
+          if (!list) return;
+          const item = list.items.find((i) => i.id === itemId);
+          if (!item) return;
+          item.done = !item.done;
+          App.save();
+          this.render();
+        },
+
+        addCheckItem(listId) {
+          const inp = document.getElementById('new-check-item-input');
+          const text = (inp?.value || '').trim();
+          if (!text) {
+            App.toast(App.L('Введите текст пункта', 'Enter item text'), 'warning');
+            return;
+          }
+          const list = App.state.home.checklists.find((l) => l.id === listId);
+          if (!list) return;
+          list.items.push({ id: 'ci_' + App.uid(), text, done: false });
+          App.save();
+          this.render();
+        },
+
+        deleteCheckItem(listId, itemId) {
+          const list = App.state.home.checklists.find((l) => l.id === listId);
+          if (!list) return;
+          list.items = list.items.filter((i) => i.id !== itemId);
+          App.save();
+          this.render();
+        },
+
+        resetChecklist(listId) {
+          const list = App.state.home.checklists.find((l) => l.id === listId);
+          if (!list) return;
+          list.items.forEach((i) => { i.done = false; });
+          App.save();
+          this.render();
+          App.toast(App.L('Все галочки в списке сброшены', 'All items unchecked'), 'success');
+        },
+
+        openNewListModal() {
+          const lists = App.state.home.checklists || [];
+          if (!App.checkLimit(lists.length, 4, App.L('Собственные чек-листы сборов', 'Custom packing checklists'))) {
+            return;
+          }
+          App.openModal(`
+            <h3 style="margin:0 0 14px;">${App.L('Новый чек-лист', 'New Checklist')}</h3>
+            <div class="form-group">
+              <label class="form-label">${App.L('Название списка *', 'Checklist Name *')}</label>
+              <input id="new-list-title" class="input" placeholder="${App.L('Например: На дачу / В спортзал', 'e.g. Gym Bag / Weekend Trip')}" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">${App.L('Пункты (каждый с новой строки)', 'Items (one per line)')}</label>
+              <textarea id="new-list-items" class="textarea" placeholder="${App.L('Ключи&#10;Вода&#10;Форма', 'Keys&#10;Water&#10;Towel')}"></textarea>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="HomeModule.saveNewList()">${App.L('Создать чек-лист', 'Create Checklist')}</button>
+          `);
+        },
+
+        saveNewList() {
+          const title = (document.getElementById('new-list-title').value || '').trim();
+          const rawItems = (document.getElementById('new-list-items').value || '')
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+          if (!title) {
+            App.toast(App.L('Введите название списка', 'Enter checklist name'), 'warning');
+            return;
+          }
+
+          const newList = {
+            id: 'cl_' + App.uid(),
+            title,
+            isDefault: false,
+            items: rawItems.map((text) => ({ id: 'ci_' + App.uid(), text, done: false }))
+          };
+          App.state.home.checklists.push(newList);
+          this.activeListId = newList.id;
+          App.save();
+          App.closeModal();
+          this.subTab = 'lists';
+          this.render();
+          App.toast(App.L('Чек-лист создан', 'Checklist created'), 'success');
+        },
+
+        deleteChecklist(listId) {
+          const list = App.state.home.checklists.find((l) => l.id === listId);
+          if (!list || list.isDefault) return;
+          App.state.home.checklists = App.state.home.checklists.filter((l) => l.id !== listId);
+          this.activeListId = App.state.home.checklists[0]?.id || '';
+          App.save();
+          this.render();
+          App.toast(App.L('Список удалён', 'Checklist deleted'), 'warning');
+        },
+
+        render() {
+          const root = document.getElementById('home-root');
+          if (!root) return;
+          const dUnit = App.L('дн.', 'd.');
+
+          const subTabs = `
+            <div class="seg-tabs">
+              <button class="seg-tab ${this.subTab === 'expiry' ? 'active' : ''}" onclick="HomeModule.switchSubTab('expiry')">${App.L('Сроки годности', 'Expiry Dates')}</button>
+              <button class="seg-tab ${this.subTab === 'rare' ? 'active' : ''}" onclick="HomeModule.switchSubTab('rare')">${App.L('Редкие дела', 'Rare Chores')}</button>
+              <button class="seg-tab ${this.subTab === 'lists' ? 'active' : ''}" onclick="HomeModule.switchSubTab('lists')">${App.L('Чек-листы', 'Checklists')}</button>
+            </div>
+          `;
+
+          let body = '';
+
+          if (this.subTab === 'expiry') {
+            const allItems = [...(App.state.home.expiryItems || [])].sort((a, b) => (a.expiryDate || '').localeCompare(b.expiryDate || ''));
+            const filtered = this.expiryFilter === 'all' ? allItems : allItems.filter((i) => i.category === this.expiryFilter);
+
+            body = `
+              <button class="btn btn-primary btn-block" style="margin-bottom:12px;" onclick="HomeModule.openExpiryModal(null)">
+                <i data-lucide="plus-circle" width="17"></i> ${App.L('Добавить продукт / лекарство', 'Add Food / Medicine')}
+              </button>
+
+              <div class="form-group">
+                <select class="select" onchange="HomeModule.expiryFilter=this.value; HomeModule.render();">
+                  <option value="all" ${this.expiryFilter === 'all' ? 'selected' : ''}>${App.L('Все категории', 'All Categories')} (${allItems.length})</option>
+                  ${EXPIRY_CATS.map((c) => `<option value="${c.ru}" ${this.expiryFilter === c.ru ? 'selected' : ''}>${App.L(c.ru, c.en)}</option>`).join('')}
+                </select>
+              </div>
+
+              ${filtered.length === 0 ? `
+                <div class="card empty-state">
+                  <i data-lucide="refrigerator" width="36" height="36" style="margin-bottom:8px;opacity:0.5;"></i>
+                  <div class="bold">${App.L('Список пуст', 'List is empty')}</div>
+                  <div class="xs muted" style="margin-top:4px;">${App.L('Добавляйте скоропортящиеся продукты и лекарства из аптечки, чтобы ничего не выбрасывать.', 'Track perishable food and medicines so nothing goes to waste.')}</div>
+                </div>
+              ` : filtered.map((item) => {
+                const daysLeft = App.daysDiff(item.expiryDate);
+                let badgeClass = 'badge-success';
+                let badgeText = App.L(`Осталось ${daysLeft} ${dUnit}`, `${daysLeft} ${dUnit} left`);
+                if (daysLeft < 0) {
+                  badgeClass = 'badge-danger';
+                  badgeText = App.L(`Просрочено ${Math.abs(daysLeft)} ${dUnit} назад`, `Expired ${Math.abs(daysLeft)} ${dUnit} ago`);
+                } else if (daysLeft === 0) {
+                  badgeClass = 'badge-danger';
+                  badgeText = App.L('Истекает сегодня!', 'Expires today!');
+                } else if (daysLeft <= 2) {
+                  badgeClass = 'badge-warning';
+                  badgeText = App.L(`Скоро: ${daysLeft} ${dUnit}`, `Soon: ${daysLeft} ${dUnit}`);
+                }
+
+                return `
+                  <div class="card" style="${daysLeft <= 2 ? 'border-color:var(--warning);' : ''}">
+                    <div class="row-between" style="margin-bottom:8px;">
+                      <div>
+                        <div class="xs muted">${App.esc(expCatLabel(item.category))} • ${App.L('до', 'until')} ${App.esc(item.expiryDate)}</div>
+                        <div class="bold" style="font-size:16px;margin-top:2px;">${App.esc(item.name)}</div>
+                      </div>
+                      <span class="badge ${badgeClass}">${badgeText}</span>
+                    </div>
+                    <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border);">
+                      <button class="btn btn-secondary btn-sm" onclick="HomeModule.openExpiryModal('${item.id}')">
+                        <i data-lucide="pencil" width="14"></i> ${App.L('Изменить', 'Edit')}
+                      </button>
+                      <button class="btn btn-danger btn-sm" onclick="HomeModule.deleteExpiry('${item.id}')">
+                        <i data-lucide="check" width="14"></i> ${App.L('Использовано', 'Consumed')}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            `;
+          } else if (this.subTab === 'rare') {
+            const tasks = App.state.home.rareTasks || [];
+            body = `
+              <button class="btn btn-primary btn-block" style="margin-bottom:14px;" onclick="HomeModule.openRareModal(null)">
+                <i data-lucide="plus-circle" width="17"></i> ${App.L('Добавить редкое дело', 'Add Rare Chore')}
+              </button>
+
+              ${tasks.length === 0 ? `
+                <div class="card empty-state"><div class="bold">${App.L('Нет отслеживаемых дел', 'No tracked chores')}</div></div>
+              ` : tasks.map((t) => {
+                const daysPassed = Math.max(0, App.daysDiff(App.todayStr(), t.lastDate) || 0);
+                let badgeClass = 'badge-success';
+                if (daysPassed >= 60) badgeClass = 'badge-danger';
+                else if (daysPassed >= 30) badgeClass = 'badge-warning';
+                const taskTitle = t.titleEn && App.isEn() ? t.titleEn : t.title;
+
+                return `
+                  <div class="card">
+                    <div class="row-between" style="align-items:flex-start;margin-bottom:10px;">
+                      <div>
+                        <div class="bold" style="font-size:16px;">${App.esc(taskTitle)}</div>
+                        <div class="xs muted" style="margin-top:3px;">${App.L('Последний раз:', 'Last done:')} ${App.esc(t.lastDate)}</div>
+                      </div>
+                      <span class="badge ${badgeClass}">${daysPassed === 0 ? App.L('Сегодня', 'Today') : App.L(`${daysPassed} дн. назад`, `${daysPassed} d. ago`)}</span>
+                    </div>
+                    <div class="row-between" style="padding-top:10px;border-top:1px solid var(--border);gap:8px;">
+                      <button class="btn btn-success btn-sm" style="flex:1;" onclick="HomeModule.markRareDoneToday('${t.id}')">
+                        <i data-lucide="rotate-ccw" width="14"></i> ${App.L('Сделано сегодня', 'Done Today')}
+                      </button>
+                      <button class="btn btn-secondary btn-sm" onclick="HomeModule.openRareModal('${t.id}')">
+                        <i data-lucide="pencil" width="14"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            `;
+          } else {
+            const lists = App.state.home.checklists || [];
+            let active = lists.find((l) => l.id === this.activeListId) || lists[0];
+            if (active) this.activeListId = active.id;
+
+            const total = active ? active.items.length : 0;
+            const doneCount = active ? active.items.filter((i) => i.done).length : 0;
+            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+            const activeTitle = active ? (active.titleEn && App.isEn() ? active.titleEn : active.title) : '';
+
+            body = `
+              <div class="row-between" style="margin-bottom:12px;gap:8px;">
+                <select class="select" style="flex:1;font-weight:700;" onchange="HomeModule.selectChecklist(this.value)">
+                  ${lists.map((l) => {
+                    const d = l.items.filter((i) => i.done).length;
+                    const lt = l.titleEn && App.isEn() ? l.titleEn : l.title;
+                    return `<option value="${l.id}" ${active && l.id === active.id ? 'selected' : ''}>${App.esc(lt)} (${d}/${l.items.length})</option>`;
+                  }).join('')}
+                </select>
+                <button class="btn btn-secondary btn-sm" onclick="HomeModule.openNewListModal()">
+                  <i data-lucide="plus" width="16"></i> ${App.L('Список', 'List')}
+                </button>
+              </div>
+
+              ${active ? `
+                <div class="card">
+                  <div class="row-between" style="margin-bottom:8px;">
+                    <div class="bold">${App.esc(activeTitle)}</div>
+                    <div class="xs bold" style="color:var(--primary);">${doneCount} / ${total} (${pct}%)</div>
+                  </div>
+                  <div class="progress-track" style="margin-bottom:14px;">
+                    <div class="progress-fill" style="width:${pct}%;background:${pct === 100 ? 'var(--success)' : 'var(--primary)'};"></div>
+                  </div>
+
+                  <div class="row-gap" style="margin-bottom:14px;">
+                    <input id="new-check-item-input" class="input" placeholder="${App.L('Добавить свой пункт...', 'Add custom item...')}" onkeydown="if(event.key==='Enter') HomeModule.addCheckItem('${active.id}')" />
+                    <button class="btn btn-primary" onclick="HomeModule.addCheckItem('${active.id}')">
+                      <i data-lucide="plus" width="18"></i>
+                    </button>
+                  </div>
+
+                  ${active.items.length === 0 ? `
+                    <div class="empty-state small">${App.L('В этом списке пока нет пунктов.', 'No items in this checklist yet.')}</div>
+                  ` : active.items.map((item) => {
+                    const itemText = item.textEn && App.isEn() ? item.textEn : item.text;
+                    return `
+                      <div class="list-item row-between" style="cursor:pointer;" onclick="HomeModule.toggleCheckItem('${active.id}', '${item.id}')">
+                        <div class="row-gap" style="flex:1;min-width:0;">
+                          <input type="checkbox" ${item.done ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--primary);cursor:pointer;flex-shrink:0;" onclick="event.stopPropagation(); HomeModule.toggleCheckItem('${active.id}', '${item.id}')" />
+                          <span style="word-break:break-word;${item.done ? 'text-decoration:line-through;opacity:0.55;' : ''}">${App.esc(itemText)}</span>
+                        </div>
+                        <button class="btn-ghost" onclick="event.stopPropagation(); HomeModule.deleteCheckItem('${active.id}', '${item.id}')">
+                          <i data-lucide="x" width="16"></i>
+                        </button>
+                      </div>
+                    `;
+                  }).join('')}
+
+                  <div class="row-between" style="margin-top:14px;gap:8px;">
+                    <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="HomeModule.resetChecklist('${active.id}')">
+                      <i data-lucide="rotate-ccw" width="14"></i> ${App.L('Сбросить галочки', 'Uncheck All')}
+                    </button>
+                    ${!active.isDefault ? `
+                      <button class="btn btn-danger btn-sm" onclick="HomeModule.deleteChecklist('${active.id}')">
+                        <i data-lucide="trash-2" width="14"></i> ${App.L('Удалить список', 'Delete List')}
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              ` : ''}
+            `;
+          }
+
+          root.innerHTML = subTabs + body;
+          App.refreshIcons();
+        }
+      };
+
+      window.HomeModule = HomeModule;
+      App.registerModule('home', () => HomeModule.render(), (idx) => HomeModule.quickAdd(idx));
+    })();
+  </script>
+
+  <!-- ========================================================= -->
+  <!-- МОДУЛЬ 5: ИНСТРУМЕНТЫ И ДАШБОРД                           -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      const ToolsModule = {
+        mode: 'work',
+        secondsLeft: (App.state.tools?.pomodoro?.workMin || 25) * 60,
+        totalSeconds: (App.state.tools?.pomodoro?.workMin || 25) * 60,
+        running: false,
+        timerId: null,
+        audioCtx: null,
+        soundEnabled: true,
+        sessionsDone: 0,
+        generatedPassword: '',
+
+        initAudio() {
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!this.audioCtx) this.audioCtx = new Ctx();
+            if (this.audioCtx.state === 'suspended') {
+              this.audioCtx.resume();
+            }
+          } catch (e) {}
+        },
+
+        playChime(isBreakEnd = false) {
+          if (!this.soundEnabled) return;
+          try {
+            this.initAudio();
+            if (!this.audioCtx) return;
+            const now = this.audioCtx.currentTime;
+            const notes = isBreakEnd ? [523.25, 659.25, 783.99] : [587.33, 739.99, 880.0];
+            notes.forEach((freq, idx) => {
+              const osc = this.audioCtx.createOscillator();
+              const gain = this.audioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+              gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+              gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.16 + 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
+              osc.connect(gain);
+              gain.connect(this.audioCtx.destination);
+              osc.start(now + idx * 0.16);
+              osc.stop(now + idx * 0.16 + 0.48);
+            });
+          } catch (e) {}
+        },
+
+        setMode(mode) {
+          this.pauseTimer();
+          this.mode = mode;
+          const workMin = Number(App.state.tools?.pomodoro?.workMin) || 25;
+          const breakMin = Number(App.state.tools?.pomodoro?.breakMin) || 5;
+          this.totalSeconds = (mode === 'work' ? workMin : breakMin) * 60;
+          this.secondsLeft = this.totalSeconds;
+          this.render();
+        },
+
+        toggleTimer() {
+          if (this.running) this.pauseTimer();
+          else this.startTimer();
+        },
+
+        startTimer() {
+          this.initAudio();
+          if (this.running) return;
+          this.running = true;
+          this.timerId = setInterval(() => {
+            if (this.secondsLeft > 0) {
+              this.secondsLeft -= 1;
+              this.updateTimerUI();
+            } else {
+              this.onTimerComplete();
+            }
+          }, 1000);
+          this.render();
+        },
+
+        pauseTimer() {
+          this.running = false;
+          if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+          }
+          this.render();
+        },
+
+        resetTimer() {
+          this.setMode(this.mode);
+        },
+
+        onTimerComplete() {
+          this.pauseTimer();
+          const wasWork = this.mode === 'work';
+          this.playChime(!wasWork);
+          if (wasWork) {
+            this.sessionsDone += 1;
+            App.toast(App.L('Фокус-сессия завершена! Время отдохнуть.', 'Focus session complete! Time for a break.'), 'success');
+            this.setMode('break');
+          } else {
+            App.toast(App.L('Перерыв окончен! Пора возвращаться к задаче.', 'Break is over! Back to focus.'), 'warning');
+            this.setMode('work');
+          }
+        },
+
+        formatTimer(sec) {
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        },
+
+        updateTimerUI() {
+          const timeEl = document.getElementById('pomo-time');
+          const ringEl = document.getElementById('pomo-ring');
+          if (!timeEl || !ringEl) return;
+          timeEl.textContent = this.formatTimer(this.secondsLeft);
+          const circumference = 2 * Math.PI * 62;
+          const progress = this.totalSeconds > 0 ? (this.totalSeconds - this.secondsLeft) / this.totalSeconds : 0;
+          ringEl.style.strokeDashoffset = String(circumference * (1 - progress));
+        },
+
+        generatePassword() {
+          const opts = App.state.tools.passwordOpts;
+          const sets = [];
+          if (opts.upper) sets.push('ABCDEFGHJKLMNPQRSTUVWXYZ');
+          if (opts.lower) sets.push('abcdefghijkmnopqrstuvwxyz');
+          if (opts.numbers) sets.push('23456789');
+          if (opts.symbols) sets.push('!@#$%^&*()-_=+[]{}');
+
+          if (sets.length === 0) {
+            opts.lower = true;
+            sets.push('abcdefghijkmnopqrstuvwxyz');
+            App.save();
+          }
+
+          const length = Math.min(32, Math.max(6, Number(opts.length) || 16));
+          const allChars = sets.join('');
+          const chars = [];
+
+          const randInt = (max) => {
+            if (window.crypto && window.crypto.getRandomValues) {
+              const arr = new Uint32Array(1);
+              window.crypto.getRandomValues(arr);
+              return arr[0] % max;
+            }
+            return Math.floor(Math.random() * max);
+          };
+
+          sets.forEach((set) => chars.push(set[randInt(set.length)]));
+          while (chars.length < length) chars.push(allChars[randInt(allChars.length)]);
+
+          for (let i = chars.length - 1; i > 0; i--) {
+            const j = randInt(i + 1);
+            [chars[i], chars[j]] = [chars[j], chars[i]];
+          }
+
+          this.generatedPassword = chars.join('');
+          const out = document.getElementById('pw-output');
+          if (out) out.textContent = this.generatedPassword;
+          this.updatePasswordStrength();
+        },
+
+        updatePasswordOpts(patch) {
+          App.state.tools.passwordOpts = { ...App.state.tools.passwordOpts, ...patch };
+          App.save();
+          const lenLabel = document.getElementById('pw-len-val');
+          if (lenLabel) lenLabel.textContent = App.state.tools.passwordOpts.length;
+          this.generatePassword();
+        },
+
+        updatePasswordStrength() {
+          const el = document.getElementById('pw-strength');
+          if (!el) return;
+          const pw = this.generatedPassword;
+          const opts = App.state.tools.passwordOpts;
+          const activeSets = [opts.upper, opts.lower, opts.numbers, opts.symbols].filter(Boolean).length;
+          if (pw.length >= 14 && activeSets >= 3) {
+            el.className = 'badge badge-success';
+            el.textContent = App.L('Максимальная надёжность', 'Very Strong');
+          } else if (pw.length >= 10 && activeSets >= 2) {
+            el.className = 'badge badge-primary';
+            el.textContent = App.L('Хорошая надёжность', 'Strong');
+          } else {
+            el.className = 'badge badge-warning';
+            el.textContent = App.L('Базовый пароль', 'Basic');
+          }
+        },
+
+        render() {
+          const root = document.getElementById('tools-root');
+          if (!root) return;
+
+          if (!this.generatedPassword) {
+            this.generatePassword();
+          }
+
+          const circumference = 2 * Math.PI * 62;
+          const progress = this.totalSeconds > 0 ? (this.totalSeconds - this.secondsLeft) / this.totalSeconds : 0;
+          const dashOffset = circumference * (1 - progress);
+          const ringColor = this.mode === 'work' ? 'var(--primary)' : 'var(--success)';
+          const opts = App.state.tools.passwordOpts;
+
+          root.innerHTML = `
+            <div class="section-label" style="margin-top:4px;">${App.L('Продуктивность и безопасность', 'Productivity & Security')}</div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="timer" width="18"></i> ${App.L('Таймер фокуса (Pomodoro)', 'Focus Timer (Pomodoro)')}</h3>
+                <button class="btn btn-ghost btn-sm" onclick="ToolsModule.soundEnabled=!ToolsModule.soundEnabled; ToolsModule.render();">
+                  <i data-lucide="${this.soundEnabled ? 'volume-2' : 'volume-x'}" width="16"></i>
+                </button>
+              </div>
+
+              <div class="seg-tabs" style="margin-bottom:16px;">
+                <button class="seg-tab ${this.mode === 'work' ? 'active' : ''}" onclick="ToolsModule.setMode('work')">${App.L('Работа (25 мин)', 'Focus (25 min)')}</button>
+                <button class="seg-tab ${this.mode === 'break' ? 'active' : ''}" onclick="ToolsModule.setMode('break')">${App.L('Отдых (5 мин)', 'Break (5 min)')}</button>
+              </div>
+
+              <div style="position:relative;width:160px;height:160px;margin:0 auto 16px;display:grid;place-items:center;">
+                <svg width="160" height="160" viewBox="0 0 160 160" style="transform:rotate(-90deg);">
+                  <circle cx="80" cy="80" r="62" fill="none" stroke="var(--border)" stroke-width="10" />
+                  <circle id="pomo-ring" cx="80" cy="80" r="62" fill="none" stroke="${ringColor}" stroke-width="10"
+                    stroke-linecap="round"
+                    stroke-dasharray="${circumference}"
+                    stroke-dashoffset="${dashOffset}"
+                    style="transition:stroke-dashoffset 0.35s linear;" />
+                </svg>
+                <div style="position:absolute;text-align:center;">
+                  <div id="pomo-time" style="font-size:32px;font-weight:800;letter-spacing:-0.02em;">${this.formatTimer(this.secondsLeft)}</div>
+                  <div class="xs muted">${this.mode === 'work' ? App.L('Фокус', 'Focus') : App.L('Отдых', 'Break')} • ${App.L('Сессий', 'Done')}: ${this.sessionsDone}</div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <button class="btn ${this.running ? 'btn-secondary' : 'btn-primary'}" onclick="ToolsModule.toggleTimer()">
+                  <i data-lucide="${this.running ? 'pause' : 'play'}" width="17"></i>
+                  ${this.running ? App.L('Пауза', 'Pause') : App.L('Старт', 'Start')}
+                </button>
+                <button class="btn btn-secondary" onclick="ToolsModule.resetTimer()">
+                  <i data-lucide="rotate-ccw" width="17"></i> ${App.L('Сброс', 'Reset')}
+                </button>
+              </div>
+              <button class="btn btn-ghost btn-sm btn-block" style="margin-top:8px;" onclick="ToolsModule.playChime(false)">
+                <i data-lucide="bell" width="14"></i> ${App.L('Проверить звук сигнала', 'Test Alarm Sound')}
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i data-lucide="key-round" width="18"></i> ${App.L('Генератор паролей', 'Password Generator')}</h3>
+                <span id="pw-strength" class="badge badge-success">Strong</span>
+              </div>
+
+              <div class="list-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2);">
+                <code id="pw-output" style="font-size:15px;font-weight:700;word-break:break-all;letter-spacing:0.03em;">${App.esc(this.generatedPassword)}</code>
+                <button class="icon-btn" onclick="App.copyText(ToolsModule.generatedPassword, '${App.L('Пароль', 'Password')}')">
+                  <i data-lucide="copy" width="16"></i>
+                </button>
+              </div>
+
+              <div class="form-group" style="margin-top:12px;">
+                <div class="row-between" style="margin-bottom:6px;">
+                  <label class="form-label" style="margin:0;">${App.L('Длина пароля', 'Password Length')}</label>
+                  <span id="pw-len-val" class="bold">${opts.length}</span>
+                </div>
+                <input type="range" min="8" max="32" value="${opts.length}" style="width:100%;accent-color:var(--primary);"
+                  oninput="ToolsModule.updatePasswordOpts({length: Number(this.value)})" />
+              </div>
+
+              <div class="grid-2" style="margin-bottom:12px;">
+                <label class="list-item row-gap" style="margin:0;cursor:pointer;">
+                  <input type="checkbox" ${opts.upper ? 'checked' : ''} onchange="ToolsModule.updatePasswordOpts({upper: this.checked})" />
+                  <span class="small">${App.L('Заглавные (A-Z)', 'Uppercase (A-Z)')}</span>
+                </label>
+                <label class="list-item row-gap" style="margin:0;cursor:pointer;">
+                  <input type="checkbox" ${opts.lower ? 'checked' : ''} onchange="ToolsModule.updatePasswordOpts({lower: this.checked})" />
+                  <span class="small">${App.L('Строчные (a-z)', 'Lowercase (a-z)')}</span>
+                </label>
+                <label class="list-item row-gap" style="margin:0;cursor:pointer;">
+                  <input type="checkbox" ${opts.numbers ? 'checked' : ''} onchange="ToolsModule.updatePasswordOpts({numbers: this.checked})" />
+                  <span class="small">${App.L('Цифры (0-9)', 'Numbers (0-9)')}</span>
+                </label>
+                <label class="list-item row-gap" style="margin:0;cursor:pointer;">
+                  <input type="checkbox" ${opts.symbols ? 'checked' : ''} onchange="ToolsModule.updatePasswordOpts({symbols: this.checked})" />
+                  <span class="small">${App.L('Символы (!@#$)', 'Symbols (!@#$)')}</span>
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <button class="btn btn-secondary" onclick="ToolsModule.generatePassword()">
+                  <i data-lucide="refresh-cw" width="16"></i> ${App.L('Новый', 'Regenerate')}
+                </button>
+                <button class="btn btn-primary" onclick="App.copyText(ToolsModule.generatedPassword, '${App.L('Пароль', 'Password')}')">
+                  <i data-lucide="copy" width="16"></i> ${App.L('Копировать', 'Copy')}
+                </button>
+              </div>
+            </div>
+          `;
+
+          this.updatePasswordStrength();
+          App.refreshIcons();
+        }
+      };
+
+      const DashboardModule = {
+        formatTodayTitle() {
+          try {
+            const formatted = new Date().toLocaleDateString(App.isEn() ? 'en-US' : 'ru-RU', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long'
+            });
+            return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+          } catch (e) {
+            return App.todayStr();
+          }
+        },
+
+        collectAlerts() {
+          const all = [];
+          if (window.FinanceModule && typeof FinanceModule.getUrgentAlerts === 'function') {
+            all.push(...FinanceModule.getUrgentAlerts());
+          }
+          if (window.AutoModule && typeof AutoModule.getUrgentAlerts === 'function') {
+            all.push(...AutoModule.getUrgentAlerts());
+          }
+          if (window.HomeModule && typeof HomeModule.getUrgentAlerts === 'function') {
+            all.push(...HomeModule.getUrgentAlerts());
+          }
+          const order = { danger: 0, warning: 1 };
+          return all.sort((a, b) => (order[a.level] ?? 2) - (order[b.level] ?? 2));
+        },
+
+        openSubTool(tab, subTab) {
+          if (tab === 'finance' && window.FinanceModule) FinanceModule.subTab = subTab;
+          if (tab === 'home' && window.HomeModule) HomeModule.subTab = subTab;
+          if (tab === 'auto' && window.AutoModule) AutoModule.subTab = subTab;
+          App.navigate(tab);
+        },
+
+        render() {
+          const root = document.getElementById('dashboard-root');
+          if (!root) return;
+
+          const alerts = this.collectAlerts();
+          const autoSum = window.AutoModule ? AutoModule.getSummary() : { carName: App.L('Авто', 'Auto'), mileage: 0, totalSpent: 0 };
+          const finSum = window.FinanceModule ? FinanceModule.getSummary() : { count: 0, mainMonthly: 0 };
+          const expiryCount = (App.state.home?.expiryItems || []).length;
+          const kmUnit = App.L('км', 'km');
+
+          const greetingBanner = `
+            <div style="margin-bottom:14px;padding:4px 2px;" class="row-between">
+              <div>
+                <div class="xs muted">${this.formatTodayTitle()}</div>
+                <h2 style="margin:2px 0 0;font-size:21px;font-weight:800;">${App.L('Сводка дня', 'Daily Overview')}</h2>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="App.openQuickAdd()">
+                <i data-lucide="plus" width="15"></i> ${App.L('Добавить', 'Add')}
+              </button>
+            </div>
+          `;
+
+          const urgentWidget = `
+            <div class="card" style="${alerts.length > 0 ? 'border-color:var(--warning);' : ''}">
+              <div class="card-header">
+                <h3 class="card-title">
+                  <i data-lucide="${alerts.length > 0 ? 'bell-ring' : 'shield-check'}" width="18"
+                     style="color:${alerts.length > 0 ? 'var(--warning)' : 'var(--success)'};"></i>
+                  ${App.L('Требует внимания', 'Needs Attention')}
+                </h3>
+                ${alerts.length > 0 ? `<span class="badge badge-danger">${alerts.length}</span>` : `<span class="badge badge-success">${App.L('Ок', 'All clear')}</span>`}
+              </div>
+
+              ${alerts.length === 0 ? `
+                <div class="small muted">
+                  ${App.L(
+                    'Всё под контролем! Ближайших списаний (< 3 дн.), срочного ТО (< 500 км / 7 дн.) и портящихся продуктов (< 2 дн.) не обнаружено.',
+                    'Everything is under control! No upcoming charges (< 3d), urgent car maintenance (< 500 km / 7d), or expiring items (< 2d).'
+                  )}
+                </div>
+              ` : alerts.map((al) => `
+                <div class="list-item row-between" style="cursor:pointer;border-left:4px solid ${al.level === 'danger' ? 'var(--danger)' : 'var(--warning)'};"
+                     onclick="App.navigate('${al.tab}')">
+                  <div style="min-width:0;">
+                    <div class="bold small">${App.esc(al.title)}</div>
+                    <div class="xs muted" style="margin-top:2px;">${App.esc(al.detail)}</div>
+                  </div>
+                  <i data-lucide="chevron-right" width="17" class="muted" style="flex-shrink:0;"></i>
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+          const summaryCards = `
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div class="card" style="margin:0;cursor:pointer;" onclick="DashboardModule.openSubTool('finance','subs')">
+                <div class="row-between" style="margin-bottom:8px;">
+                  <span class="xs muted bold">${App.L('ПОДПИСКИ / МЕС', 'SUBS / MONTH')}</span>
+                  <i data-lucide="credit-card" width="16" style="color:var(--primary);"></i>
+                </div>
+                <div style="font-size:20px;font-weight:800;">${App.fmtMoney(finSum.mainMonthly)}</div>
+                <div class="xs muted" style="margin-top:4px;">${App.L('Активных', 'Active')}: ${finSum.count}</div>
+              </div>
+
+              <div class="card" style="margin:0;cursor:pointer;" onclick="App.navigate('auto')">
+                <div class="row-between" style="margin-bottom:8px;">
+                  <span class="xs muted bold">${App.L('АВТО • ПРОБЕГ', 'AUTO • MILEAGE')}</span>
+                  <i data-lucide="car" width="16" style="color:var(--accent);"></i>
+                </div>
+                <div style="font-size:20px;font-weight:800;">${App.fmtNum(autoSum.mileage)} ${kmUnit}</div>
+                <div class="xs muted" style="margin-top:4px;">${App.L('Затраты', 'Spent')}: ${App.fmtMoney(autoSum.totalSpent)}</div>
+              </div>
+            </div>
+          `;
+
+          const quickShortcuts = `
+            <div class="section-label">${App.L('Быстрые инструменты', 'Quick Tools')}</div>
+            <div class="grid-2">
+              <div class="card" style="margin:0;cursor:pointer;" onclick="DashboardModule.openSubTool('finance','fair')">
+                <div class="row-gap">
+                  <div class="brand-dot" style="width:36px;height:36px;background:var(--success);"><i data-lucide="scale" width="17"></i></div>
+                  <div>
+                    <div class="bold small">${App.L('Честная цена', 'Unit Price')}</div>
+                    <div class="xs muted">${App.L('За 1 кг / литр', 'Per 1 kg / liter')}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="card" style="margin:0;cursor:pointer;" onclick="DashboardModule.openSubTool('finance','split')">
+                <div class="row-gap">
+                  <div class="brand-dot" style="width:36px;height:36px;background:var(--warning);"><i data-lucide="users" width="17"></i></div>
+                  <div>
+                    <div class="bold small">${App.L('Сплиттер чека', 'Bill Splitter')}</div>
+                    <div class="xs muted">${App.L('Кафе и чаевые', 'Cafe & tips')}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="card" style="margin:0;cursor:pointer;" onclick="DashboardModule.openSubTool('home','lists')">
+                <div class="row-gap">
+                  <div class="brand-dot" style="width:36px;height:36px;background:var(--primary);"><i data-lucide="check-square" width="17"></i></div>
+                  <div>
+                    <div class="bold small">${App.L('Чек-листы', 'Checklists')}</div>
+                    <div class="xs muted">${App.L('Сборы в дорогу', 'Packing lists')}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="card" style="margin:0;cursor:pointer;" onclick="App.navigate('tools')">
+                <div class="row-gap">
+                  <div class="brand-dot" style="width:36px;height:36px;background:var(--accent);"><i data-lucide="timer" width="17"></i></div>
+                  <div>
+                    <div class="bold small">Pomodoro</div>
+                    <div class="xs muted">${App.L('Фокус и пароли', 'Focus & passwords')}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:14px;cursor:pointer;" onclick="DashboardModule.openSubTool('home','expiry')">
+              <div class="row-between">
+                <div class="row-gap">
+                  <i data-lucide="refrigerator" width="20" style="color:var(--primary);"></i>
+                  <div>
+                    <div class="bold small">${App.L('Холодильник и аптечка', 'Fridge & First-Aid')}</div>
+                    <div class="xs muted">${App.L('На контроле позиций:', 'Items tracked:')} ${expiryCount}</div>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" width="18" class="muted"></i>
+              </div>
+            </div>
+          `;
+
+          root.innerHTML = greetingBanner + urgentWidget + summaryCards + quickShortcuts;
+          App.refreshIcons();
+        }
+      };
+
+      window.ToolsModule = ToolsModule;
+      window.DashboardModule = DashboardModule;
+
+      App.registerModule('tools', () => ToolsModule.render(), () => App.openQuickAdd());
+      App.registerModule('dashboard', () => DashboardModule.render(), () => App.openQuickAdd());
+    })();
+  </script>
+</body>
+</html>
